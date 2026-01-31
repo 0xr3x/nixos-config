@@ -9,6 +9,19 @@
     allowedUDPPorts = [ ];
   };
 
+  # USBGuard - protect against malicious USB devices
+  services.usbguard = {
+    enable = true;
+    dbus.enable = true;
+    implicitPolicyTarget = "block";
+    rules = ''
+      # Allow currently connected devices on first run
+      # [redacted USBGuard rule]
+      # [redacted USBGuard rule]
+      # Add your trusted devices here after running: usbguard list-devices
+    '';
+  };
+
   # 1Password
   programs._1password.enable = true;
   programs._1password-gui = {
