@@ -19,6 +19,11 @@
       # [redacted USBGuard rule]
       # [redacted USBGuard rule]
       
+      # Built-in hardware
+      # [redacted USBGuard rule]
+      # [redacted USBGuard rule]
+      # [redacted USBGuard rule]
+      
       # Bluetooth controller
       # [redacted USBGuard rule]
       
