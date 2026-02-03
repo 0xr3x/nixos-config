@@ -18,7 +18,12 @@
       # Allow currently connected devices on first run
       # [redacted USBGuard rule]
       # [redacted USBGuard rule]
-      # Add your trusted devices here after running: usbguard list-devices
+      
+      # Bluetooth controller
+      # [redacted USBGuard rule]
+      
+      # Wireless mouse dongle
+      # [redacted USBGuard rule]
     '';
   };
 
