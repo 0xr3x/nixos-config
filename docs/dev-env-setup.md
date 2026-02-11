@@ -97,7 +97,7 @@ Each project gets an isolated container with:
 ## Directory Structure
 
 ```
-~/dev-env/    # dev-env repository
+~/dev-env/                        # dev-env repository
   ├── Dockerfile                   # Container definition
   ├── docker-compose.yml           # Service config
   ├── Makefile                     # CLI implementation
