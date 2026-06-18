@@ -34,9 +34,18 @@
       # Gaming Keyboard
       # [redacted USBGuard rule]
       
+      # Xteink X4 / ESP32-C3 onboard USB serial (narrow PID — check `lsusb` if connect fails)
+      # [redacted USBGuard rule]
+
+      # USB-C external monitor (Fresco Logic FL7112 PD / billboard — `lsusb` when docked)
+      # [redacted USBGuard rule]
+
       # Private devices
       # [redacted USBGuard rule]
       # [redacted USBGuard rule]
+      # [redacted USBGuard rule]
+
+      # YubiKey (OTP + FIDO2 + smart card); see lsusb — vendor 1050
       # [redacted USBGuard rule]
     '';
   };
