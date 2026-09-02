@@ -47,6 +47,12 @@
 
       # YubiKey (OTP + FIDO2 + smart card); see lsusb — vendor 1050
       # [redacted USBGuard rule]
+
+      # USB flash drive
+      # [redacted USBGuard rule]
+
+      # USB-C headset
+      # [redacted USBGuard rule]
     '';
   };
 
