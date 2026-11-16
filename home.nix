@@ -84,6 +84,10 @@
     wpsoffice
 
     # Notes
+    # R and RStudio (rstudioWrapper puts R on RStudio's path; add R packages in the list)
+    R
+    (rstudioWrapper.override { packages = with rPackages; [ ]; })
+
     obsidian
 
     # CAD (Robust MCP Bridge workbench in ~/.local/share/FreeCAD/Mod/RobustMCPBridge)
