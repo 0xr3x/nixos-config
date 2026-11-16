@@ -43,9 +43,6 @@
     telegram-desktop
     localsend
 
-    # Browsers
-    brave
-
     # Hardware wallets
     ledger-live-desktop
     trezor-suite
@@ -62,8 +59,9 @@
     nodejs_22
     pnpm
     uv
-    foundry
-    gh          # GitHub CLI
+    # pkgs-stable: unstable foundry 1.8.6 fails to build (aws-lc-sys wants a system AWS-LC) and isn't cached
+    pkgs-stable.foundry
+    gh       # GitHub CLI
     lazygit     # TUI for git
     docker-compose
     mongodb-compass # MongoDB GUI
@@ -84,11 +82,11 @@
     wpsoffice
 
     # Notes
+    obsidian
+
     # R and RStudio (rstudioWrapper puts R on RStudio's path; add R packages in the list)
     R
     (rstudioWrapper.override { packages = with rPackages; [ ]; })
-
-    obsidian
 
     # CAD (Robust MCP Bridge workbench in ~/.local/share/FreeCAD/Mod/RobustMCPBridge)
     # pkgs-stable: unstable's binary cache is unreliable for this one, pin to 25.05 to avoid local builds
