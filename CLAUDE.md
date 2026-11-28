@@ -97,3 +97,7 @@ Some apps aren't in nixpkgs and are repackaged from vendor `.deb` files with pin
 Run `./bump-versions.sh --check` to see what is outdated, and `./bump-versions.sh` to update them in place
 (Claude Desktop's download is verified against the checksum in Anthropic's apt index). Then review `git diff` and hand
 `./apply-to-system.sh && rebuild` back to the user. To add another such package, add a function to the script.
+
+`./bump-versions.sh` also syncs the `0xr3x/*` forks (zen-browser-flake, sidra, dbt-fusion-nix, devc, claude-code-nix) with their
+upstreams, but only after scanning the incoming diff and re-verifying pinned binary hashes. It pushes to GitHub, so run
+it with the user's go-ahead; syncing `sidra` needs `gh auth refresh -s workflow` (its upstream edits CI workflows).
