@@ -89,3 +89,11 @@ freecad-mcp --check                                  # confirm FreeCAD reachable
 claude mcp add freecad -- freecad-mcp --transport stdio
 claude mcp remove freecad                            # when done
 ```
+
+### Vendor-downloaded packages
+
+Some apps aren't in nixpkgs and are repackaged from vendor `.deb` files with pinned version + hash:
+`modules/home/claude-desktop.nix` and `modules/home/rstudio.nix`. The `flake-update` timer does not touch these.
+Run `./bump-versions.sh --check` to see what is outdated, and `./bump-versions.sh` to update them in place
+(Claude Desktop's download is verified against the checksum in Anthropic's apt index). Then review `git diff` and hand
+`./apply-to-system.sh && rebuild` back to the user. To add another such package, add a function to the script.
