@@ -87,12 +87,9 @@
 
     # R and RStudio (rstudioWrapper puts R on RStudio's path; add R packages in the list)
     R
-    # quarto is built with stable's pandoc: unstable's quarto patch asserts pandoc < 3.8 (unstable has 3.11), so eval
-    # fails otherwise. Drop the override once nixpkgs fixes quarto. It makes rstudio build locally (not cached).
-    (rstudioWrapper.override {
-      rstudio = rstudio.override { quarto = quarto.override { pandoc = pkgs-stable.pandoc; }; };
-      packages = with rPackages; [ ];
-    })
+    # pkgs-stable: unstable's rstudio pulls quarto, whose patch asserts pandoc < 3.8 (unstable has 3.11), so eval fails.
+    # Stable's rstudio needs electron-36.9.5, allowed only for pkgs-stable in flake.nix. Revert once nixpkgs fixes quarto.
+    (pkgs-stable.rstudioWrapper.override { packages = with pkgs-stable.rPackages; [ ]; })
 
     # CAD (Robust MCP Bridge workbench in ~/.local/share/FreeCAD/Mod/RobustMCPBridge)
     # pkgs-stable: unstable's binary cache is unreliable for this one, pin to 25.05 to avoid local builds
