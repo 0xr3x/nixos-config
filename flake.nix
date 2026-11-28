@@ -34,7 +34,6 @@
       config.allowUnfree = true;
       config.permittedInsecurePackages = [
         "python3.12-ecdsa-0.19.1"
-        "electron-36.9.5" # rstudio from stable (see home.nix)
       ];
     };
   in {
