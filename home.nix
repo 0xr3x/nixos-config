@@ -8,6 +8,7 @@
     ./modules/home/devenv.nix
     ./modules/home/claude-devcontainer.nix
     ./modules/home/brave.nix
+    ./modules/home/claude-desktop.nix
   ];
 
   programs.home-manager.enable = true;
