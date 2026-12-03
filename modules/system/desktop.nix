@@ -52,6 +52,16 @@
 
   # flatpak
   services.flatpak.enable = true;
+  # System-wide Flatpak apps, installed by nix-flatpak on rebuild (user-level ones are in modules/home/flatpak.nix).
+  # Removing a line uninstalls that app; apps installed by hand are left alone. Versions are not pinned by flake.lock:
+  # update with `flatpak update`.
+  services.flatpak.packages = [
+    "com.github.qarmin.czkawka"
+    "com.nuclearplayer.Nuclear"
+    "com.surfshark.Surfshark"
+    "io.github.celluloid_player.Celluloid"
+    "org.chromium.Chromium"
+  ];
   xdg.portal.enable = true;
   # KDE implementation for portals (file dialog, screenshare, etc.). Chromium
   # and other Electron/Ozone apps rely on this behaving correctly on Plasma Wayland.

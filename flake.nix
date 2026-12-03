@@ -10,6 +10,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Declarative Flatpak apps. Pinned to the reviewed v0.8.0 commit; review the diff before moving it.
+    nix-flatpak.url = "github:gmodena/nix-flatpak/7c7c1739cf476c2f85642f441f967cd91f479d2c";
+
     zen-browser.url = "github:0xr3x/zen-browser-flake";
 
     sidra = {
@@ -42,6 +45,7 @@
 
       modules = [
         ./configuration.nix
+        inputs.nix-flatpak.nixosModules.nix-flatpak
 
         # Home Manager
         home-manager.nixosModules.home-manager
