@@ -49,13 +49,20 @@
   # PowerTOP auto-tuning
   powerManagement.powertop.enable = true;
 
+  # Swap file for hibernation, sized to hold RAM (46 GiB). It lives on the LUKS root, so the image is encrypted at rest.
+  # The systemd initrd finds the resume location itself (HibernateLocation EFI variable), so no resume_offset is needed.
+  swapDevices = [ { device = "/var/lib/swapfile"; size = 48 * 1024; } ];
+
+  # Suspend first, then write RAM to disk and power off, so a closed laptop doesn't drain the battery flat
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
+
   # Laptop lid actions
   services.logind.settings = {
     Login = {
-      HandleLidSwitch = "suspend";
+      HandleLidSwitch = "suspend-then-hibernate";
       HandleLidSwitchExternalPower = "lock";
-      HandlePowerKey = "suspend";
-      IdleAction = "suspend";
+      HandlePowerKey = "suspend-then-hibernate";
+      IdleAction = "suspend-then-hibernate";
       IdleActionSec = "5min";
     };
   };
