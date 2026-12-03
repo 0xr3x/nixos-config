@@ -28,8 +28,17 @@
     NH_FLAKE = "/etc/nixos";
   };
 
-  # autostart 1password
-  xdg.configFile."autostart/1password.desktop".source = "${pkgs._1password-gui}/share/applications/1password.desktop";
+  # autostart 1password in the background, so the SSH agent (git signing, push) is there after login.
+  # Written out here rather than linked from the package: 1Password renamed its desktop file, which silently left a
+  # dangling link. The binary path is the one programs._1password-gui (modules/system/security.nix) installs.
+  xdg.configFile."autostart/1password.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=1Password
+    Exec=/run/current-system/sw/bin/1password --silent
+    Icon=1password
+    Terminal=false
+  '';
 
   # btop ships Terminal=true; Plasma defaults to konsole, which we exclude — launch via kitty.
   xdg.desktopEntries.btop = {
