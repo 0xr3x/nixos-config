@@ -1,127 +1,90 @@
 # NixOS Configuration
 
-Security-focused NixOS setup with container-first development workflow.
+Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-linux`).
 
 ## System
 
-- **OS**: NixOS unstable + Flakes
-- **Desktop**: KDE Plasma 6 (Wayland)
-- **Hardware**: ThinkPad (Intel, 40GB RAM, NVMe)
-- **Security**: LUKS, USBGuard, Firejail, containerized dev
-- **Battery**: TLP optimized (8-10h runtime)
+- **OS**: NixOS (`nixos-unstable` + `nixos-26.11` fallback) with Flakes and Home Manager
+- **Desktop**: KDE Plasma 6 (Wayland) + Kitty
+- **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
+- **Power**: TLP battery profile (50% max CPU on battery) + encrypted swap-file `suspend-then-hibernate`
+- **Hardening**: Deny-by-default firewall, USBGuard, Firejail for WPS Office (no network), rootless Podman, 1Password SSH agent + commit signing, `umask 077`, DNS-over-TLS + MAC randomization
 
 ## Structure
 
-```
-flake.nix               # Flake configuration
-configuration.nix       # Core system settings
-home.nix               # User packages
-hardware-configuration.nix  # Generated (not in git)
+```text
+flake.nix                   # Flake inputs and ThinkPad system definition
+configuration.nix           # Core NixOS settings
+home.nix                    # Home Manager packages and desktop entries
+hardware-configuration.nix  # Machine hardware config (tracked for flake eval)
+bump-versions.sh            # Update vendor .deb packages and audit personal flake forks
 
 modules/
 ├── system/
-│   ├── desktop.nix        # KDE, fonts
-│   ├── hardware.nix       # Audio, bluetooth, USB
-│   ├── networking.nix     # Network, DNS
-│   ├── security.nix       # Firewall, USBGuard, Firejail
-│   ├── virtualisation.nix # Podman/Docker
-│   └── power.nix          # TLP battery
+│   ├── desktop.nix         # KDE Plasma 6, Flatpak, fonts, Wayland env
+│   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
+│   ├── networking.nix      # NetworkManager, systemd-resolved (DoT), MAC randomization
+│   ├── power.nix           # TLP, PowerTOP, hibernation swap file
+│   ├── security.nix        # Firewall, USBGuard, Firejail, 1Password, umask
+│   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
-    ├── terminal.nix       # Kitty
-    ├── shell.nix          # Bash, starship, tools
-    ├── git.nix            # Git config
-    └── devenv.nix         # dev-env integration
+    ├── brave.nix           # Brave Flatpak XWayland/Vulkan flags
+    ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb
+    ├── claude-devcontainer.nix # devc wrapper for claude-code-devcontainer
+    ├── devenv.nix          # Per-project container dev workflow (devc fork)
+    ├── flatpak.nix         # User-level Flatpak apps and overrides
+    ├── git.nix             # Git settings and 1Password SSH signing
+    ├── rstudio.nix         # RStudio repackaged from Posit's .deb
+    ├── shell.nix           # Bash, Starship, fzf, direnv, zoxide, dbt helpers
+    └── terminal.nix        # Kitty configuration
 
+WORKFLOWS.md                # Containerized development workflows
 docs/
-├── WORKFLOWS.md           # Complete development workflows
-└── dev-env-setup.md       # dev-env setup guide
+├── dbt-setup.md            # dbt Fusion CLI/LSP setup
+└── dev-env-setup.md        # dev-env container setup guide
 ```
 
 ## Quick Start
 
 ```bash
 # Clone
-git clone git@github.com:0xr3x/nixos-config.git /etc/nixos
+git clone git@github.com:0xr3x/nixos-config.git ~/nixos-config
 
-# Generate hardware config
-sudo nixos-generate-config --show-hardware-config > /etc/nixos/hardware-configuration.nix
+# On a different machine, regenerate hardware-configuration.nix and update hostname/user
+nixos-generate-config --show-hardware-config > ~/nixos-config/hardware-configuration.nix
 
-# Update home.nix with your username/email
-
-# Build
-sudo nixos-rebuild switch --flake /etc/nixos#rex-nixos
+# Build and switch
+sudo nixos-rebuild switch --flake ~/nixos-config#thinkpad
 ```
 
-## Development Workflow
-
-See [WORKFLOWS.md](WORKFLOWS.md) for detailed guide.
-
-**Quick summary:**
-- **Development**: Use `devenv shell` for full dev environment per project
-
-## Key Commands
+## Common Commands
 
 ```bash
-# System
-rebuild      # nixos-rebuild switch
-update       # Update all flake inputs
-cleanup      # Remove old generations
+# System (via nh; NH_FLAKE=~/nixos-config)
+rebuild               # nh os switch
+update                # nh os switch --update
+cleanup               # nh clean all --keep 5
 
-# Battery
-bat-check    # Battery status
-bright       # Brightness control
+# Flake & vendor package updates
+nix flake check
+./bump-versions.sh --check
 
-# Development Environments
-devenv shell           # Start dev container for current project
-devenv shell --3000    # With port 3000 exposed
-devenv ps              # List all dev containers
-devenv stop            # Stop current project's container
-setup-devenv           # First-time dev-env setup
-devenv-add-key         # Add API keys (optional)
+# Power
+bat-check             # acpi -b
+bright                # brightnessctl
 
-# Convenience
-dev                    # Short for 'devenv shell'
-dev-status             # Check container status
-
-# Sync repo ↔ /etc/nixos (nh uses /etc/nixos)
-./apply-to-system.sh   # Push .nix changes; does not overwrite hardware-configuration.nix or flake.lock
-./sync-from-system.sh  # Pull from system (includes flake.lock — run after update)
+# Containerized dev environments (see WORKFLOWS.md)
+devenv shell          # Start container for current project
+devenv shell --3000   # Expose port 3000
+devenv ps             # List running dev containers
+devenv stop           # Stop current project's container
 ```
 
-After changing `flake.nix` inputs: apply → `sudo nix flake lock` in `/etc/nixos` → rebuild → sync-from-system.
+## Maintenance
 
-## Security Features
-
-✅ LUKS full disk encryption  
-✅ USBGuard (USB device whitelist)  
-✅ Firejail sandboxing (WPS Office)  
-✅ Container-first development (dev-env)  
-✅ Per-project isolated containers  
-✅ SSH agent forwarding (keys never in containers)  
-✅ Firewall (deny all by default)  
-✅ 1Password integration  
-✅ Opt-in port exposure (nothing exposed by default)  
-
-## Automation
-
-- **Weekly updates**: Flake inputs auto-update
-- **Garbage collection**: Weekly, 30+ day old generations removed
-- **Systemd timers**: Configured for both
-
-## Notes
-
-- **WPS Office**: Sandboxed, no network access
-- **dev-env**: Full dev stack per project (Node, Rust, Python, Foundry, Neo4j, Claude Code)
-- **VS Code**: Remote-only (connects to containers/SSH)
-- **Battery**: 50% CPU limit on battery power
-- **API Keys**: Encrypted with dotenvx in dev-env
-
-## Multi-Machine
-
-1. Clone repo to new machine
-2. Generate hardware-configuration.nix
-3. Update hostname in networking.nix + flake.nix
-4. Rebuild
+- **Garbage collection**: Weekly automatic `nix.gc` deleting generations older than 30 days.
+- **Updates**: Run `update` (`nh os switch --update`) manually so `nvd` package diffs can be reviewed and `flake.lock` commits signed.
+- **Vendor `.deb` packages & forks**: `./bump-versions.sh` checks Anthropic/Posit releases and audits upstream diffs/hashes before merging forks.
 
 ## License
 

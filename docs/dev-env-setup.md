@@ -173,10 +173,9 @@ The `claude-config` volume stores per-project authentication.
 
 ### Security Notes
 
-- ⚠️ **Keep `.env.keys` safe** - It's your decryption key
-- ✅ `.env.keys` should be in `.gitignore` (don't commit!)
-- ✅ The encrypted `.env` file can be safely committed
-- ✅ Keys are only accessible inside dev-env containers
+- Keep `.env.keys` out of git (add to `.gitignore`); it is the decryption key for `.env`.
+- The encrypted `.env` file can be safely committed.
+- Keys are injected into dev-env containers rather than stored in shell rc files.
 
 ## Troubleshooting
 
@@ -197,27 +196,13 @@ devenv shell --takeover   # Take ports from another container
 devenv rebuild-clean
 ```
 
-## Comparison to turtleclone
-
-| Feature | turtleclone | dev-env |
-|---------|-------------|---------|
-| **Setup** | Simple script | Declarative NixOS module |
-| **Tools** | Basic (git, node, python) | Comprehensive dev stack |
-| **Maintenance** | Manual | Self-maintained |
-| **Security** | High isolation | High + SSH agent forwarding |
-| **Per-project** | Yes | Yes + multi-container mgmt |
-| **Claude integration** | No | Yes (hooks, context) |
-
 ## Next Steps
 
 1. Rebuild NixOS: `nh os switch`
 2. Run setup: `setup-devenv`
 3. Try it: `cd ~/projects/test && devenv shell`
-4. Keep using turtleclone for quick one-off testing if you prefer
 
 ## Notes
 
-- The `devenv` command works from any directory
-- Each project directory gets its own isolated container
-- Containers automatically start on first `devenv shell`
-- You can still use `turtleclone` for simple isolation needs
+- The `devenv` command works from any directory.
+- Each project directory gets its own container, created automatically on first `devenv shell`.

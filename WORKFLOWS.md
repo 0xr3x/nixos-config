@@ -1,13 +1,13 @@
 # Development Workflows
 
-Security-first development setup with containerized environments.
+Containerized per-project development workflow using rootless Podman.
 
 ## Quick Reference
 
-| Tool | Access | Use Case |
-|------|--------|----------|
-| **devenv** | Isolated container | Full dev environment per project |
-| **code** (VS Code) | Remote-only | Connect to containers/SSH |
+| Tool | Use Case |
+|------|----------|
+| **devenv** | Per-project isolated dev container (`0xr3x/devc`) |
+| **devc** | Trail of Bits `claude-code-devcontainer` wrapper |
 
 ---
 
@@ -182,20 +182,12 @@ devenv shell --bg          # Container without network ports
 
 ---
 
-## Security Model
+## Isolation Notes
 
-✅ **dev-env**: Full container isolation per project
-✅ **VS Code**: Remote-only - can't access local files
-✅ **SSH Agent**: Forwarded (keys never in container)
-
-**Protected from:**
-- ✅ AI accessing parent directories (../)
-- ✅ Prompt injection stealing credentials
-- ✅ Malicious code accessing other projects
-- ✅ Supply chain attacks
-- ✅ Code browsing your entire filesystem
-
-**Now safe for BOTH trusted and untrusted projects!**
+- **Per-project filesystem scope**: Containers only mount the current project directory (`~/workspace`), limiting blast radius from project dependencies or AI coding tools.
+- **Opt-in ports**: No host ports are published unless explicitly passed (`--3000`, `--neo4j`, etc.).
+- **Rootless runtime**: Containers run via rootless Podman (`docker` compatibility socket).
+- **SSH agent forwarding**: Private keys stay in 1Password rather than being copied into containers. Note that forwarding `SSH_AUTH_SOCK` still allows processes inside the container to request signatures/auth—rely on 1Password approval prompts and avoid forwarding the agent into untrusted code.
 
 ---
 
