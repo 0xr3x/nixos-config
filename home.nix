@@ -21,12 +21,7 @@
   home.sessionPath = [
     "$HOME/.local/bin"
     "$HOME/.local/node_modules/.bin"  # npm install --prefix ~/.local (e.g. dotenvx)
-    "/etc/nixos/scripts"
   ];
-
-  home.sessionVariables = {
-    NH_FLAKE = "/etc/nixos";
-  };
 
   # autostart 1password in the background, so the SSH agent (git signing, push) is there after login.
   # Written out here rather than linked from the package: 1Password renamed its desktop file, which silently left a
