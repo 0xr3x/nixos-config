@@ -92,6 +92,7 @@
 
     # Office
     wpsoffice
+    poppler-utils # CLI PDF tools: pdftotext, pdftoppm, pdfinfo, pdfunite, pdfseparate
 
     # Notes
     obsidian
