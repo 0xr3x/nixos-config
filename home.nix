@@ -95,7 +95,7 @@
     R
 
     # CAD (Robust MCP Bridge workbench in ~/.local/share/FreeCAD/Mod/RobustMCPBridge)
-    # pkgs-stable: unstable's binary cache is unreliable for this one, pin to 25.05 to avoid local builds
+    # pkgs-stable: unstable's binary cache is unreliable for this one, pin to stable to avoid local builds
     pkgs-stable.freecad
 
     # Media
@@ -135,7 +135,7 @@
     ncdu    # Interactive disk usage
 
     ]) ++ [
-        inputs.zen-browser.packages.${pkgs.system}.default
-        inputs.sidra.packages.${pkgs.system}.default
+        inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+        inputs.sidra.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
 }
