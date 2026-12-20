@@ -10,50 +10,13 @@
     logRefusedConnections = true;
   };
 
-  # USBGuard - protect against malicious USB devices
+  # USBGuard - protect against malicious USB devices.
+  # Rules are intentionally kept out of this public repo and managed locally in
+  # /var/lib/usbguard/rules.conf (`usbguard generate-policy`, `usbguard allow-device -p <id>`).
   services.usbguard = {
     enable = true;
     dbus.enable = true;
     implicitPolicyTarget = "block";
-    rules = ''
-      # Allow currently connected devices on first run
-      # [redacted USBGuard rule]
-      # [redacted USBGuard rule]
-      
-      # Built-in hardware
-      # [redacted USBGuard rule]
-      # [redacted USBGuard rule]
-      # [redacted USBGuard rule]
-      
-      # Bluetooth controller
-      # [redacted USBGuard rule]
-      
-      # Wireless mouse dongle
-      # [redacted USBGuard rule]
-      
-      # Gaming Keyboard
-      # [redacted USBGuard rule]
-      
-      # Xteink X4 / ESP32-C3 onboard USB serial (narrow PID — check `lsusb` if connect fails)
-      # [redacted USBGuard rule]
-
-      # USB-C external monitor (Fresco Logic FL7112 PD / billboard — `lsusb` when docked)
-      # [redacted USBGuard rule]
-
-      # Private devices
-      # [redacted USBGuard rule]
-      # [redacted USBGuard rule]
-      # [redacted USBGuard rule]
-
-      # YubiKey (OTP + FIDO2 + smart card); see lsusb — vendor 1050
-      # [redacted USBGuard rule]
-
-      # USB flash drive
-      # [redacted USBGuard rule]
-
-      # USB-C headset
-      # [redacted USBGuard rule]
-    '';
   };
 
   # 1Password
