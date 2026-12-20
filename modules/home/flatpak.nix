@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 
 {
   # User-level Flatpak apps and permission overrides (system-wide apps are in modules/system/desktop.nix).
@@ -6,6 +6,11 @@
 
   services.flatpak.packages = [
     "com.brave.Browser"
+  ];
+
+  # Persistent browser profile directory for MCP browser automation
+  services.flatpak.overrides.settings."com.brave.Browser".Context.filesystems = [
+    "${config.home.homeDirectory}/mcp/linkedin-data"
   ];
 
   # KDE Plasma browser integration for the Chromium Flatpak
