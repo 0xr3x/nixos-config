@@ -24,7 +24,9 @@
 
     # Optimizations
     auto-optimise-store = true;
-    trusted-users = [ "root" "@wheel" ];
+    # Keep only root trusted; @wheel is effectively root-equivalent in Nix,
+    # and `nh` / `sudo nixos-rebuild` already elevate to root.
+    trusted-users = [ "root" ];
     max-jobs = "auto";
     cores = 0;
 
