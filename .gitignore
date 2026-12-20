@@ -1,6 +1,3 @@
-# Hardware-specific (don't share)
-hardware-configuration.nix
-
 # Build artifacts
 result
 result-*
