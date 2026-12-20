@@ -18,6 +18,10 @@ configuration.nix           # Core NixOS settings
 home.nix                    # Home Manager packages and desktop entries
 hardware-configuration.nix  # Machine hardware config (tracked for flake eval)
 bump-versions.sh            # Update vendor .deb packages and audit personal flake forks
+AGENTS.md                   # Shared instructions for AI coding agents
+CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ notes)
+.claude/                    # Claude Code read-only allowlist, credential denies, /rebuild command
+.github/workflows/check.yml # CI running `nix flake check --no-build`
 
 modules/
 ├── system/
@@ -79,6 +83,14 @@ devenv shell --3000   # Expose port 3000
 devenv ps             # List running dev containers
 devenv stop           # Stop current project's container
 ```
+
+## AI-Assisted Workflow
+
+This system is maintained with AI coding agents (Claude Code, Antigravity, Copilot) using a human-gated declarative loop:
+
+- **Shared agent instructions**: [AGENTS.md](AGENTS.md) is discovered automatically by Antigravity, GitHub Copilot, and other `AGENTS.md`-compatible tools; [CLAUDE.md](CLAUDE.md) imports it via `@AGENTS.md` alongside [.claude/settings.json](.claude/settings.json) (read-only command allowlist + credential path denies) and [.claude/commands/rebuild.md](.claude/commands/rebuild.md).
+- **Safe validation before touching the OS**: Agents edit `.nix` modules and verify evaluation with `nix flake check --no-build` (also enforced in CI by [.github/workflows/check.yml](.github/workflows/check.yml)).
+- **Human privilege boundary**: Agents never get `sudo`—every change goes through `git diff` review, 1Password-signed commits, and interactive fingerprint/password authentication for `nh os switch`, with atomic NixOS bootloader generations as rollback.
 
 ## Maintenance
 
