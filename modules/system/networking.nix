@@ -44,6 +44,10 @@ in
 
   # Enable networking
   networking.networkmanager.enable = true;
+  # Use iwd instead of wpa_supplicant: avoids wpa_supplicant 2.12 FT-802.1X roaming
+  # failures (status=55 INVALID_FTIE / "FT: Failed to set PTK to the driver") on
+  # enterprise Aruba eduroam clusters with Intel AX211.
+  networking.networkmanager.wifi.backend = "iwd";
 
   # Faster boot - don't wait for network
   systemd.services.NetworkManager-wait-online.enable = false;
