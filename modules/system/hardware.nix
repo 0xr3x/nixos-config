@@ -70,10 +70,6 @@
     powerOnBoot = true;
   };
 
-  # Private devices
-  # [redacted]
-  # [redacted]
-
   # YubiKey: udev rules (hardware.yubikey was removed upstream)
   services.udev.packages = [ pkgs.yubikey-personalization ];
   # USB-serial dongles + ESP32-C3 CDC (Xteink X4) at 303a:1001 — Web Serial / esptool; see
@@ -86,12 +82,6 @@
   '';
   # CCID smart card interface for PIV / ykman
   services.pcscd.enable = true;
-
-  # legacy package dependency
-  nixpkgs.config.permittedInsecurePackages = [
-    "python3.13-ecdsa-0.19.1"
-    "python3.12-ecdsa-0.19.1"
-  ];
 
   # Firmware updates
   services.fwupd.enable = true;
