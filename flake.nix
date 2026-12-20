@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.05";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -13,7 +13,11 @@
     # Declarative Flatpak apps. Pinned to the reviewed v0.8.0 commit; review the diff before moving it.
     nix-flatpak.url = "github:gmodena/nix-flatpak/7c7c1739cf476c2f85642f441f967cd91f479d2c";
 
-    zen-browser.url = "github:0xr3x/zen-browser-flake";
+    zen-browser = {
+      url = "github:0xr3x/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
 
     sidra = {
       url = "github:0xr3x/sidra";
@@ -36,6 +40,7 @@
       system = "x86_64-linux";
       config.allowUnfree = true;
       config.permittedInsecurePackages = [
+        "python3.13-ecdsa-0.19.1"
         "python3.12-ecdsa-0.19.1"
       ];
     };
