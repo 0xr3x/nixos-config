@@ -114,22 +114,35 @@
     wps = {
       executable = "${pkgs.wpsoffice}/bin/wps";
       profile = "/etc/firejail/wps.profile";
+      desktop = "${pkgs.wpsoffice}/share/applications/wps-office-wps.desktop";
     };
     et = {
       executable = "${pkgs.wpsoffice}/bin/et";
       profile = "/etc/firejail/wps.profile";
+      desktop = "${pkgs.wpsoffice}/share/applications/wps-office-et.desktop";
     };
     wpp = {
       executable = "${pkgs.wpsoffice}/bin/wpp";
       profile = "/etc/firejail/wps.profile";
+      desktop = "${pkgs.wpsoffice}/share/applications/wps-office-wpp.desktop";
     };
     wpspdf = {
       executable = "${pkgs.wpsoffice}/bin/wpspdf";
       profile = "/etc/firejail/wps.profile";
+      desktop = "${pkgs.wpsoffice}/share/applications/wps-office-pdf.desktop";
     };
     wpm = {
       executable = "${pkgs.wpsoffice}/bin/wpm";
       profile = "/etc/firejail/wps.profile";
     };
   };
+
+  # Expose WPS icons and MIME definitions without installing unwrapped binaries or .desktop files
+  environment.systemPackages = [
+    (pkgs.runCommand "wpsoffice-assets" { } ''
+      mkdir -p $out/share
+      ln -s ${pkgs.wpsoffice}/share/icons $out/share/icons
+      ln -s ${pkgs.wpsoffice}/share/mime $out/share/mime
+    '')
+  ];
 }
