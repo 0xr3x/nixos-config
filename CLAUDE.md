@@ -29,7 +29,7 @@ There are no separate unit tests or linters configured for this repo. Validation
 
 ## Architecture
 
-**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using nixpkgs-unstable + home-manager. Inputs include a stable nixpkgs pin (for packages needing older versions like stable-pkg) and a custom zen-browser flake.
+**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using nixpkgs-unstable + home-manager. Inputs include a stable nixpkgs pin (for packages needing stable builds like freecad, foundry, or openshot-qt) and a custom zen-browser flake.
 
 **Two-layer module split**:
 - `modules/system/*.nix` — NixOS system-level config (imported by `configuration.nix`)
