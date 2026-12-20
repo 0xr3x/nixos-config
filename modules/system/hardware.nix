@@ -1,11 +1,11 @@
 { config, pkgs, ... }:
 
 {
-  # Enable CUPS to print documents
+  # Enable CUPS to print documents (client only — don't expose CUPS server on the firewall)
   services.printing = {
     enable = true;
     browsed.enable = false;
-    openFirewall = true;
+    openFirewall = false;
   };
 
   services.avahi = {
