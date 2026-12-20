@@ -1,12 +1,10 @@
 { config, pkgs, ... }:
 
 let
-  # Some captive portals (BT Wi-Fi's btwifi.com, captive portals) hand out a
-  # DHCP domain but our global DNS override (1.1.1.1/8.8.8.8) bypasses the portal's own resolver,
-  # so it never gets a chance to hijack queries and redirect to the sign-in page. For that link
-  # only: drop the static DNS override so it falls back to the DHCP-provided (portal) resolver;
-  # global settings stay as-is everywhere else. DNSSEC validation is handled globally via
-  # `DNSSEC = "allow-downgrade"` below, so this script no longer needs to touch it per-link.
+  # Some captive portals hand out a DHCP domain or SSID whose sign-in redirect is bypassed by
+  # our global DoT DNS override (9.9.9.9/1.1.1.1). For those links only, drop the static DNS
+  # override so the link falls back to its DHCP-provided resolver; global settings stay intact
+  # everywhere else. DNSSEC validation uses `allow-downgrade` globally below.
   resolvectl = "${config.systemd.package}/bin/resolvectl";
   captivePortalDispatcher = pkgs.writeShellScript "nm-captive-portal" ''
     set -eu
@@ -23,9 +21,8 @@ let
       for domain in btwifi.com glide.co.uk; do
         case "$domains" in *"$domain"*) return 0 ;; esac
       done
-      # Glide's DHCP server advertises no domain option at all (captive portal SSIDs),
-      # so there's nothing for the check above to match on that network. Fall back to matching
-      # the connection/SSID name, which NetworkManager passes to dispatcher scripts as CONNECTION_ID.
+      # Some portals advertise no DHCP domain option at all, so fall back to matching
+      # NetworkManager's CONNECTION_ID.
       case "''${CONNECTION_ID:-}" in *Glide*) return 0 ;; esac
       return 1
     }
@@ -57,9 +54,8 @@ in
     settings = {
       Resolve = {
         # allow-downgrade: validate when the server supports DNSSEC, skip silently when it
-        # doesn't. Strict "yes" kept breaking on unsigned local-only domains (router admin
-        # pages, captive portals) on every new network - Glide, BT Wi-Fi, local routers
-        # router.local - and would keep doing so on every future one.
+        # doesn't. Strict "yes" breaks on unsigned local-only domains (router admin pages,
+        # captive portals).
         DNSSEC = "allow-downgrade";
         DNSOverTLS = "opportunistic";
         DNS = [ "9.9.9.9#dns.quad9.net" "208.67.222.222#dns.opendns.com" "1.1.1.1#cloudflare-dns.com" ];
