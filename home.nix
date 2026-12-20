@@ -50,11 +50,6 @@
     telegram-desktop
     localsend
 
-    # Private devices
-    # [redacted]
-    # [redacted]
-    # [redacted]
-
     # YubiKey (CLI: ykman; GUI: ykman-gui)
     yubikey-manager
 
