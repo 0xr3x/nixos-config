@@ -46,45 +46,6 @@
     fallback = true;
   };
 
-  # Automatic system updates
-  system.autoUpgrade = {
-    enable = true;
-    flake = "/etc/nixos";
-    flags = [
-      "--update-input" "nixpkgs"
-      "--commit-lock-file"
-    ];
-    dates = "weekly";
-    allowReboot = false;
-  };
-
-  # Auto-update all flake inputs weekly
-  systemd.services.flake-update = {
-    description = "Update flake inputs";
-    serviceConfig = {
-      Type = "oneshot";
-      User = "root";
-    };
-    # /etc/nixos is not a git repo - apply-to-system.sh excludes .git - so this
-    # only refreshes the lock in place. Run ./sync-from-system.sh to pull the
-    # updated flake.lock into ~/nixos-config, where it can be committed (signed,
-    # as a user) rather than by a root systemd unit.
-    path = [ pkgs.nix ];
-    script = ''
-      cd /etc/nixos
-      nix flake update
-    '';
-  };
-
-  systemd.timers.flake-update = {
-    description = "Update flake inputs weekly";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "weekly";
-      Persistent = true;
-    };
-  };
-
   # Automatic garbage collection
   nix.gc = {
     automatic = true;

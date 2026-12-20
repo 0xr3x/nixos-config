@@ -1,39 +1,25 @@
 ---
-description: Apply this repo to /etc/nixos and rebuild the system
+description: Validate this repo and rebuild the system
 ---
 
-Apply the current repo state to `/etc/nixos` and rebuild.
-
-This repo is the editable copy; `/etc/nixos` is what `nh` actually builds from
-(`NH_FLAKE=/etc/nixos`). The two must be synced explicitly.
+Validate the current repo state and rebuild the system directly from `~/nixos-config` (`NH_FLAKE=~/nixos-config`).
 
 ## Steps
 
-1. Show me `git status` and confirm the working tree is in the state I want to
-   apply. `apply-to-system.sh` copies the working tree, not `HEAD` — uncommitted
-   changes are included.
+1. Show me `git status` and `git diff --stat` so I can confirm the working tree is in the state I want to apply.
+   Remind me if any newly created `.nix` files are untracked — Nix flakes only see git-tracked files, so new files must be staged with `git add` first.
 
-2. Verify the Nix files at least parse before touching the system:
-   `nix-instantiate --parse configuration.nix home.nix` and any changed module.
-   A full `nix eval` of the flake will NOT work from this copy, because
-   `hardware-configuration.nix` is gitignored and only exists in `/etc/nixos`.
+2. Verify the Nix configuration evaluates cleanly from this repo:
+   `nix eval .#nixosConfigurations.thinkpad.config.system.build.toplevel.drvPath`
+   (or `nix-instantiate --parse` on changed files if evaluation fails quickly).
 
-3. Run `./apply-to-system.sh`. This needs root, and sudo on this machine
-   requires a fingerprint or password at an interactive terminal — so I must run
-   it myself. Print the command and stop; do not try to run it for me.
+3. If `flake.nix` inputs changed, remind me to refresh the lock file first (`nix flake lock`).
 
-4. If `flake.nix` inputs changed, the lock must be regenerated in `/etc/nixos`:
-   `(cd /etc/nixos && sudo nix flake lock)` — again, mine to run.
+4. Hand `rebuild` (`nh os switch`) back to me — it requires `sudo` with a fingerprint or password at an interactive terminal, so print the command and stop without trying to run it.
 
-5. `rebuild` (`nh os switch`) — mine to run.
-
-6. `./sync-from-system.sh` to pull `flake.lock` back into this repo, then show me
-   the resulting diff so the lock change can be committed.
+5. After rebuilding, remind me to review `git diff` (including any `flake.lock` changes) and commit.
 
 ## Notes
 
-- `apply-to-system.sh` excludes `hardware-configuration.nix`, `flake.lock`,
-  `.git`, `result*` and `*.sh`.
-- Never edit `/etc/nixos` directly; it is overwritten by step 3.
-- If `flake.lock` is missing from this repo, stop and tell me — rebuilding
-  without it means an unpinned build.
+- `~/nixos-config` is the single source of truth; `/etc/nixos` is not used.
+- If `flake.lock` is missing from this repo, stop and tell me — rebuilding without it means an unpinned build.

@@ -31,7 +31,7 @@ curl-installed binary shadowing itself on `$PATH`.
 
 **Updating:** the fork's upstream (`rfaulhaber/dbt-fusion-nix`) runs a nightly
 GitHub Action that refreshes `static.json` with new release hashes. Run
-`./apply-to-system.sh && (cd /etc/nixos && sudo nix flake lock --update-input dbt-fusion) && rebuild`
+`nix flake update dbt-fusion && rebuild`
 to pick up a new version.
 
 ## Helper Commands

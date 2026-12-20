@@ -3,7 +3,7 @@
 {
   # Environment variables
   home.sessionVariables = {
-    NH_FLAKE = "/etc/nixos";
+    NH_FLAKE = "${config.home.homeDirectory}/nixos-config";
     SSH_AUTH_SOCK = "$HOME/.1password/agent.sock";
   };
 
