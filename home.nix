@@ -85,8 +85,7 @@
     dbt
     dbt-lsp
 
-    # Office
-    wpsoffice
+    # Office (WPS Office is installed via Firejail wrappers in modules/system/security.nix)
     poppler-utils # CLI PDF tools: pdftotext, pdftoppm, pdfinfo, pdfunite, pdfseparate
 
     # Notes
