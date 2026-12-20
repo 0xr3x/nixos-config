@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bump the pinned version + hash of every package repackaged from a vendor download
-# (these aren't in nixpkgs, so `nix flake update` / the flake-update timer never touches them).
+# (these aren't in nixpkgs, so `nix flake update` never touches them).
 #
 #   ./bump-versions.sh                 bump packages, then sync the 0xr3x forks with their upstreams
 #   ./bump-versions.sh --check         only report what is outdated, change nothing
@@ -10,10 +10,10 @@
 # Forks: before a fork is merged with its upstream, the incoming diff is scanned for red flags (new hosts,
 # curl|sh, eval, weakened Electron settings, ...) and, where the fork pins binaries, the pinned hashes are
 # re-checked against what the vendor actually serves. You then confirm (or pass --yes). The scan is a heuristic
-# aid, not a substitute for reading the diff it prints. Updating flake.lock is left to you (needs sudo):
-#   (cd /etc/nixos && sudo nix flake update sidra dbt-fusion) && ./sync-from-system.sh
+# aid, not a substitute for reading the diff it prints. After syncing a fork, refresh flake.lock:
+#   nix flake update sidra dbt-fusion
 #
-# After a package bump: review `git diff`, then ./apply-to-system.sh && rebuild.
+# After a package bump: review `git diff`, then run `rebuild`.
 #
 # To register a new package, add a function that calls `bump` below. To register a fork, add it to `forks`.
 set -euo pipefail
@@ -80,7 +80,7 @@ rstudio() {
 # ---- forks -----------------------------------------------------------------------------------------------------
 
 # Forks referenced by this config. The upstream is looked up from GitHub (the fork's parent).
-forks=(0xr3x/zen-browser-flake 0xr3x/sidra 0xr3x/dbt-fusion-nix 0xr3x/devc 0xr3x/claude-code-nix)
+forks=(0xr3x/zen-browser-flake 0xr3x/sidra 0xr3x/dbt-fusion-nix 0xr3x/devc)
 
 # Per-fork verifiers: re-check pinned binary hashes in the incoming tree against what the vendor serves.
 # Run inside the clone, which is checked out at the fork's HEAD with `upstream/<branch>` fetched. Return non-zero to abort.
@@ -106,17 +106,6 @@ verify_zen_browser_flake() {
   got=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url --unpack "$url" 2>/dev/null)")
   [[ "$got" == "$want" ]] || { echo "  ✗ zen beta: pinned $want but the release serves $got"; return 1; }
   echo "  ✓ zen beta hash matches the official release"
-}
-# claude-code-nix: compare the pinned linux-x64 hash with the checksum Anthropic publishes in the release manifest.
-verify_claude_code_nix() {
-  local ref=$1 ver want got
-  ver=$(git show "$ref:package.nix" | sed -nE 's/^ *version = "([^"]+)";.*/\1/p' | head -1)
-  want=$(git show "$ref:package.nix" | sed -nE 's/^ *"linux-x64" = "([^"]+)";.*/\1/p' | head -1)
-  got=$(curl -fsS "https://downloads.claude.ai/claude-code-releases/$ver/manifest.json" | jq -r '.platforms["linux-x64"].checksum')
-  [[ -n "$want" && -n "$got" ]] || { echo "  ✗ claude-code $ver: could not read pinned hash or manifest"; return 1; }
-  [[ "$(nix hash convert --hash-algo sha256 --to base16 --from nix32 "$want")" == "$got" ]] \
-    || { echo "  ✗ claude-code $ver: pinned hash differs from Anthropic's manifest checksum"; return 1; }
-  echo "  ✓ claude-code $ver hash matches Anthropic's published checksum"
 }
 verify_sidra() {
   local ref=$1 ver want got
@@ -179,7 +168,6 @@ sync_fork() {
       dbt-fusion-nix) verify_dbt_fusion_nix "upstream/$pbranch" ;;
       sidra) verify_sidra "upstream/$pbranch" ;;
       zen-browser-flake) verify_zen_browser_flake "upstream/$pbranch" ;;
-      claude-code-nix) verify_claude_code_nix "upstream/$pbranch" ;;
     esac
   ) || { echo "✗ $fork: verification failed — NOT syncing" >&2; return 1; }
 
