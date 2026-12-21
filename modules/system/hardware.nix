@@ -40,13 +40,12 @@
     };
   };
 
-  # Hardware video acceleration (Intel)
+  # Hardware video acceleration (Intel Gen 12 Alder Lake Iris Xe)
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
       intel-media-driver
-      intel-vaapi-driver
-      libvdpau-va-gl
+      vpl-gpu-rt
     ];
   };
 

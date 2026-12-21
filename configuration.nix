@@ -56,7 +56,10 @@
   };
 
   # Bootloader.
-  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 10;
+  };
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 3;
   boot.tmp.cleanOnBoot = true;
@@ -76,7 +79,6 @@
     "i915.enable_psr=1"    # Panel self-refresh - saves screen power
     "i915.enable_fbc=1"    # Framebuffer compression
     "i915.enable_guc=3"    # GuC/HuC firmware (better power management)
-    "i915.fastboot=1"      # Faster boot, less power during boot
   ];
 
   # Plymouth boot splash
