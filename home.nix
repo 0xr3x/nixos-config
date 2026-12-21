@@ -88,6 +88,7 @@
     pkgs-stable.freecad
 
     # Media
+    ffmpeg-full
     mpv         # Best video player
     yt-dlp      # YouTube / stream downloader
     # pkgs-stable: unstable's libopenshot fails to build against the new abseil/protobuf (absl::weak_ordering errors)
@@ -96,11 +97,6 @@
 
     # Torrents
     transmission_4-gtk
-
-    # Battery monitoring tools
-    brightnessctl
-    acpi
-    powertop
 
     # System monitoring
     btop
