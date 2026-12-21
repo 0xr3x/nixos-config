@@ -39,7 +39,7 @@
       zen
       zen-browser
     '';
-    mode = "0755";
+    mode = "0644";
   };
 
   # Stricter default umask: PAM level + shell fallback for non-PAM shells (e.g. curl|bash)
@@ -49,6 +49,12 @@
   # ARP spoofing protection
   boot.kernel.sysctl."net.ipv4.conf.all.arp_announce" = 2;
   boot.kernel.sysctl."net.ipv4.conf.all.arp_ignore" = 1;
+
+  # Kernel hardening (ptrace isolation, hide kernel pointers/dmesg, no suid core dumps)
+  boot.kernel.sysctl."kernel.yama.ptrace_scope" = 1;
+  boot.kernel.sysctl."kernel.kptr_restrict" = 2;
+  boot.kernel.sysctl."kernel.dmesg_restrict" = 1;
+  boot.kernel.sysctl."fs.suid_dumpable" = 0;
 
   # Suppress OS info in login banner
   services.getty.greetingLine = "";
