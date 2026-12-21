@@ -67,10 +67,10 @@
   # and other Electron/Ozone apps rely on this behaving correctly on Plasma Wayland.
   xdg.portal.extraPortals = [ pkgs.kdePackages.xdg-desktop-portal-kde ];
 
-  # appimages
+  # AppImage runner (explicit `appimage-run` only; disable automatic binfmt execution)
   programs.appimage = {
     enable = true;
-    binfmt = true;
+    binfmt = false;
   };
 
   # OBS Studio
