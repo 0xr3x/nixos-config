@@ -48,6 +48,9 @@
   # Don't enable powerManagement.powertop (powertop --auto-tune conflicts with TLP's USB/PCI tuning;
   # the `powertop` CLI stays installed in home.nix for manual inspection).
 
+  # Compressed in-RAM swap (higher priority than the hibernation swap file below)
+  zramSwap.enable = true;
+
   # Swap file for hibernation, sized to hold RAM (46 GiB). It lives on the LUKS root, so the image is encrypted at rest.
   # The systemd initrd finds the resume location itself (HibernateLocation EFI variable), so no resume_offset is needed.
   swapDevices = [ { device = "/var/lib/swapfile"; size = 48 * 1024; } ];
