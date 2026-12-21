@@ -2,7 +2,7 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ config, pkgs, inputs, ... }:
+{ pkgs, ... }:
 
 {
   imports =
@@ -15,8 +15,6 @@
       ./modules/system/virtualisation.nix
       ./modules/system/power.nix
     ];
-
-  nixpkgs.hostPlatform = "x86_64-linux";
 
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
@@ -115,7 +113,6 @@
     isNormalUser = true;
     description = "rex";
     extraGroups = [ "networkmanager" "wheel" "lp" "lpadmin" "dialout" ];
-    packages = with pkgs; [ ];
   };
 
   environment.systemPackages = with pkgs; [

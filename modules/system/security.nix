@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ ... }:
 
 {
   # Firewall (nftables defaults forward chain to drop, protecting against global ip_forward)

@@ -1,7 +1,7 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
-  # X11 and Desktop Environment
+  # Display manager and Desktop Environment
   services.xserver.enable = true;
   services.displayManager.sddm.enable = true;
   services.desktopManager.plasma6.enable = true;
@@ -16,44 +16,24 @@
     xterm
   ];
 
-  # Touchpad gestures and settings
-  services.libinput = {
-    enable = true;
-    touchpad = {
-      tapping = true;
-      naturalScrolling = true;
-      clickMethod = "clickfinger";
-    };
-  };
-
   # Configure keymap
   services.xserver.xkb = {
     layout = "gb";
   };
   console.keyMap = "uk";
 
-  # KDE packages
-  environment.systemPackages = with pkgs; [
-    # bluetooth support
-    kdePackages.bluedevil
-    kdePackages.bluez-qt
-    kdePackages.plasma-pa
-  ];
-
-  # Wayland environment variables
+  # Wayland environment variables (with X11/XWayland fallbacks for X11-only Qt/SDL apps)
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    MOZ_ENABLE_WAYLAND = "1";      # Firefox Wayland
-    QT_QPA_PLATFORM = "wayland";
-    SDL_VIDEODRIVER = "wayland";
-    TERMINAL = "kitty";  # Set default terminal
+    MOZ_ENABLE_WAYLAND = "1";
+    QT_QPA_PLATFORM = "wayland;xcb";
+    SDL_VIDEODRIVER = "wayland,x11";
+    TERMINAL = "kitty";
   };
 
-  # flatpak
+  # Flatpak (system-wide apps installed by nix-flatpak on rebuild; user-level apps live in modules/home/flatpak.nix)
   services.flatpak.enable = true;
-  # System-wide Flatpak apps, installed by nix-flatpak on rebuild (user-level ones are in modules/home/flatpak.nix).
-  # Removing a line uninstalls that app; apps installed by hand are left alone.
   services.flatpak.update.auto.enable = true;
   services.flatpak.packages = [
     "com.github.qarmin.czkawka"
@@ -73,27 +53,30 @@
     binfmt = false;
   };
 
-  # OBS Studio
-  programs.obs-studio = {
-    enable = true;
-    plugins = with pkgs.obs-studio-plugins; [
-      wlrobs  # Wayland screen capture
-    ];
-  };
+  # OBS Studio (Plasma 6 Wayland uses PipeWire + xdg-desktop-portal-kde natively)
+  programs.obs-studio.enable = true;
 
   # Firefox
   programs.firefox.enable = true;
 
-  # Fonts
-  fonts.packages = with pkgs; [
-    noto-fonts
-    noto-fonts-cjk-sans
-    noto-fonts-color-emoji
-    liberation_ttf
-    fira-code
-    fira-code-symbols
-    jetbrains-mono
-    nerd-fonts.fira-code
-    nerd-fonts.jetbrains-mono
-  ];
+  # Fonts & default fontconfig families
+  fonts = {
+    packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-color-emoji
+      liberation_ttf
+      fira-code
+      fira-code-symbols
+      jetbrains-mono
+      nerd-fonts.fira-code
+      nerd-fonts.jetbrains-mono
+    ];
+    fontconfig.defaultFonts = {
+      sansSerif = [ "Noto Sans" ];
+      serif = [ "Noto Serif" ];
+      monospace = [ "JetBrainsMono Nerd Font" "JetBrains Mono" ];
+      emoji = [ "Noto Color Emoji" ];
+    };
+  };
 }

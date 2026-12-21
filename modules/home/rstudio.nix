@@ -4,8 +4,7 @@ let
   # RStudio from Posit's prebuilt .deb instead of nixpkgs: nixpkgs' rstudio is currently unusable (unstable's quarto
   # asserts pandoc < 3.8 so eval fails; stable's needs insecure electron-36.9.5 and isn't cached, so it compiles
   # locally). This binary needs no compiling. It uses Nix's R (RSTUDIO_WHICH_R), so R packages come from nixpkgs.
-  # To bump: pick a new versioned URL from https://posit.co/download/rstudio-desktop/ (Ubuntu 22/jammy amd64 .deb),
-  # then update `version` and `hash` (nix-prefetch-url <url> | xargs nix hash convert --hash-algo sha256 --to sri).
+  # Run `./bump-versions.sh` to check and bump `version` + `hash`.
   rstudio-posit = pkgs.stdenv.mkDerivation rec {
     pname = "rstudio-posit";
     version = "2026.11.1-204";
