@@ -94,8 +94,16 @@
     freeSwapKillThreshold = 65;
   };
 
-  # Power management optimizations
-  powerManagement.enable = true;
+  # Time zone & locale
+  time.timeZone = "Europe/London";
+
+  i18n.defaultLocale = "es_AR.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_MONETARY = "en_GB.UTF-8";
+    LC_TIME = "en_GB.UTF-8";
+    LC_NUMERIC = "en_GB.UTF-8";
+    LC_PAPER = "en_GB.UTF-8";
+  };
 
   boot.kernelParams = [
     "quiet"                # Less verbose boot messages
