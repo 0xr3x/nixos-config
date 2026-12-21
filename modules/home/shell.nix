@@ -1,9 +1,8 @@
 { config, pkgs, ... }:
 
 {
-  # Environment variables
+  # Environment variables (NH_FLAKE is set system-wide by programs.nh)
   home.sessionVariables = {
-    NH_FLAKE = "${config.home.homeDirectory}/nixos-config";
     SSH_AUTH_SOCK = "$HOME/.1password/agent.sock";
   };
 
