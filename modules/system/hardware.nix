@@ -83,8 +83,12 @@
   # CCID smart card interface for PIV / ykman
   services.pcscd.enable = true;
 
-  # Firmware updates
+  # Firmware updates and NVMe health monitoring
   services.fwupd.enable = true;
+  services.smartd = {
+    enable = true;
+    notifications.systembus-notify.enable = true;
+  };
 
   # Faster key repeat for developers
   services.xserver.autoRepeatDelay = 200;

@@ -61,6 +61,12 @@
   boot.loader.timeout = 3;
   boot.tmp.cleanOnBoot = true;
 
+  # Allow TRIM and bypass dm-crypt workqueues for lower latency on the DRAM-less NVMe SSD
+  boot.initrd.luks.devices."luks-adcf7bf9-0b1d-4779-a963-9e4a1a922e28" = {
+    allowDiscards = true;
+    bypassWorkqueues = true;
+  };
+
   # Power management optimizations
   powerManagement.enable = true;
 
