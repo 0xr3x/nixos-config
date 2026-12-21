@@ -36,8 +36,7 @@ to pick up a new version.
 
 ## Helper Commands
 
-Two scaffolding helpers live in `modules/home/shell.nix`, installed to
-`~/.local/bin/`:
+Two scaffolding helpers live in `modules/home/dbt.nix` alongside `dbt` and `dbt-lsp`:
 
 ```bash
 dbt-new <project-name>   # scaffold a new project in ~/Documents/dbt/<name>
