@@ -32,14 +32,14 @@ modules/
 │   ├── security.nix        # Firewall, USBGuard, 1Password, umask, kernel hardening
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
-    ├── brave.nix           # Brave Flatpak XWayland/Vulkan flags
     ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb
     ├── claude-devcontainer.nix # devc wrapper for claude-code-devcontainer
+    ├── dbt.nix             # dbt Fusion CLI/LSP and project scaffolding helpers
     ├── devenv.nix          # Per-project container dev workflow (devc fork)
-    ├── flatpak.nix         # User-level Flatpak apps and overrides
+    ├── flatpak.nix         # All Flatpak apps, Brave flags, and sandbox overrides
     ├── git.nix             # Git settings and 1Password SSH signing
     ├── rstudio.nix         # RStudio repackaged from Posit's .deb
-    ├── shell.nix           # Bash, Starship, atuin, fzf, direnv, zoxide, dbt helpers
+    ├── shell.nix           # Bash, Starship, atuin, fzf, direnv, zoxide
     └── terminal.nix        # Kitty configuration
 
 WORKFLOWS.md                # Containerized development workflows

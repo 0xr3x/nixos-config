@@ -60,11 +60,6 @@
     ];
   };
 
-  # Media tools
-  environment.systemPackages = with pkgs; [
-    ffmpeg-full
-  ];
-
   # Bluetooth (off at boot in public spaces; enable Experimental for battery reporting in Plasma)
   hardware.bluetooth = {
     enable = true;
