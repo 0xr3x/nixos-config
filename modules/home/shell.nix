@@ -3,13 +3,14 @@
 {
   # Environment variables (NH_FLAKE is set system-wide by programs.nh)
   home.sessionVariables = {
-    SSH_AUTH_SOCK = "$HOME/.1password/agent.sock";
+    SSH_AUTH_SOCK = "${config.home.homeDirectory}/.1password/agent.sock";
   };
 
-  # Bash configuration
+  # Bash configuration (umask 077 is set globally in modules/system/security.nix)
   programs.bash = {
     enable = true;
-    initExtra = "umask 077";
+    historyControl = [ "erasedups" "ignorespace" ];
+    shellOptions = [ "histappend" "checkwinsize" "globstar" ];
     
     shellAliases = {
       ll = "ls -lah";

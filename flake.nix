@@ -34,13 +34,16 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-stable, home-manager, zen-browser, sidra, dbt-fusion, ... }@inputs:
+  outputs = { nixpkgs, nixpkgs-stable, home-manager, dbt-fusion, ... }@inputs:
   let
+    system = "x86_64-linux";
     pkgs-stable = import nixpkgs-stable {
-      system = "x86_64-linux";
+      inherit system;
       config.allowUnfree = true;
     };
   in {
+    formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
+
     nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
       specialArgs = { inherit inputs pkgs-stable; };
 

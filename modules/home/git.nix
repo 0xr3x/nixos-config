@@ -25,15 +25,7 @@ in
         email = gitEmail;
       };
 
-      gpg = {
-        format = "ssh";
-        ssh.program = "${pkgs._1password-gui}/bin/op-ssh-sign";
-        ssh.allowedSignersFile = allowedSignersFile;
-      };
-
-      commit = {
-        gpgsign = true;
-      };
+      gpg.ssh.allowedSignersFile = allowedSignersFile;
 
       init = {
         defaultBranch = "main";
@@ -53,6 +45,8 @@ in
     };
 
     signing = {
+      format = "ssh";
+      signer = "${pkgs._1password-gui}/bin/op-ssh-sign";
       key = signingKey;
       signByDefault = true;
     };
