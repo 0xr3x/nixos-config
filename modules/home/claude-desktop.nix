@@ -66,6 +66,8 @@ let
       cp -r usr/share/icons usr/share/pixmaps $out/share/
       install -Dm644 usr/share/applications/com.anthropic.Claude.desktop \
         $out/share/applications/com.anthropic.Claude.desktop
+      substituteInPlace $out/share/applications/com.anthropic.Claude.desktop \
+        --replace-fail "Exec=claude-desktop" "Exec=$out/bin/claude-desktop"
 
       makeWrapper $out/lib/claude-desktop/claude-desktop $out/bin/claude-desktop \
         --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ pkgs.libGL pkgs.vulkan-loader pkgs.pipewire ]} \
