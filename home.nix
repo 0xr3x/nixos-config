@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ./modules/home/security.nix
     ./modules/home/terminal.nix
     ./modules/home/theme.nix
     ./modules/home/shell.nix
