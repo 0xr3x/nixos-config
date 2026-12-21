@@ -53,8 +53,8 @@
   # flatpak
   services.flatpak.enable = true;
   # System-wide Flatpak apps, installed by nix-flatpak on rebuild (user-level ones are in modules/home/flatpak.nix).
-  # Removing a line uninstalls that app; apps installed by hand are left alone. Versions are not pinned by flake.lock:
-  # update with `flatpak update`.
+  # Removing a line uninstalls that app; apps installed by hand are left alone.
+  services.flatpak.update.auto.enable = true;
   services.flatpak.packages = [
     "com.github.qarmin.czkawka"
     "com.nuclearplayer.Nuclear"
