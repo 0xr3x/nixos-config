@@ -172,9 +172,9 @@ GITIGNORE_EOF
     enableBashIntegration = true;
   };
 
-  # Better manpages
+  # Better manpages (skip mandb cache regeneration on every rebuild)
   programs.man = {
     enable = true;
-    generateCaches = true;
+    generateCaches = false;
   };
 }
