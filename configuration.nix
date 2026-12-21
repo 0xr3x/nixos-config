@@ -14,6 +14,7 @@
       ./modules/system/networking.nix
       ./modules/system/virtualisation.nix
       ./modules/system/power.nix
+      ./modules/system/backup.nix
     ];
 
   nix.settings = {
