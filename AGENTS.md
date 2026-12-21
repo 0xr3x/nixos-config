@@ -38,7 +38,7 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 
 **Security model** (central design concern):
 - Firewall deny-by-default; USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
-- WPS Office firejailed with no network, including rewritten `.desktop` launchers (`security.nix`)
+- WPS Office sandboxed as a Flatpak with no network and restricted filesystem overrides (`modules/home/flatpak.nix`)
 - Podman with rootless containers, docker-compat (`virtualisation.nix`)
 - 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`)
 - Strict `umask 077` at both PAM and shell level (`security.nix`)

@@ -80,7 +80,7 @@
     dbt
     dbt-lsp
 
-    # Office (WPS Office is installed via Firejail wrappers in modules/system/security.nix)
+    # Office (WPS Office is installed as a network-isolated Flatpak in modules/home/flatpak.nix)
     poppler-utils # CLI PDF tools: pdftotext, pdftoppm, pdfinfo, pdfunite, pdfseparate
 
     # Notes
