@@ -7,11 +7,11 @@ let
   # Run `./bump-versions.sh` to check and bump `version` + `hash`.
   rstudio-posit = pkgs.stdenv.mkDerivation rec {
     pname = "rstudio-posit";
-    version = "2026.11.1-204";
+    version = "2026.12.0-298";
 
     src = pkgs.fetchurl {
       url = "https://s3.amazonaws.com/rstudio-desktop/electron/jammy/amd64/rstudio-${version}-amd64.deb";
-      hash = "sha256-PJAhP2RTWTWBUJBrJG7VDWewtNr3r0Vgi722aJFKG0o=";
+      hash = "sha256-fbD7o2j1k1RQh6jzmEHlVbVWkJOc/0ZpgcnDohV1/3Y=";
     };
 
     nativeBuildInputs = with pkgs; [ dpkg autoPatchelfHook makeWrapper ];
