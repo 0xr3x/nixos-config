@@ -17,10 +17,11 @@
   ];
 
   # Sandbox WPS Office with Bubblewrap (no network, no broad $HOME or host access;
-  # KDE's XDG file portal still allows opening individual files outside ~/Documents).
+  # scoped to ~/Documents/wps so it cannot touch ~/Documents/dbt repos. KDE's XDG
+  # file portal still allows opening individual files elsewhere on demand).
   services.flatpak.overrides.settings."com.wps.Office".Context = {
     shared = [ "!network" ];
-    filesystems = [ "!host" "!home" "xdg-documents" ];
+    filesystems = [ "!host" "!home" "xdg-documents/wps:create" ];
   };
 
   # KDE Plasma browser integration for the Chromium Flatpak

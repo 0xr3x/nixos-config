@@ -82,7 +82,7 @@ in
   networking.networkmanager.wifi.macAddress = "random";
   networking.networkmanager.wifi.scanRandMacAddress = true;
 
-  # IPv6 privacy extensions (temporary addresses)
+  # IPv6 privacy extensions (temporary addresses; NixOS sets default.use_tempaddr = 2)
   networking.networkmanager.connectionConfig."ipv6.ip6-privacy" = 2;
   boot.kernel.sysctl."net.ipv6.conf.all.use_tempaddr" = 2;
 

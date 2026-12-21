@@ -82,6 +82,8 @@
   boot.kernelParams = [
     "quiet"                # Less verbose boot messages
     "splash"               # Show splash screen
+    "intel_iommu=on"       # VT-d DMA protection (important for Thunderbolt)
+    "iommu=force"          # Enforce IOMMU isolation rather than passthrough
     "i915.enable_psr=1"    # Panel self-refresh - saves screen power
     "i915.enable_fbc=1"    # Framebuffer compression
     "i915.enable_guc=3"    # GuC/HuC firmware (better power management)
