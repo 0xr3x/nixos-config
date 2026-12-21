@@ -62,6 +62,10 @@ in
         # captive portals).
         DNSSEC = "allow-downgrade";
         DNSOverTLS = "opportunistic";
+        # Disable LLMNR (port 5355 spoofing vector on campus/public Wi-Fi) and
+        # resolved's mDNS responder (Avahi handles .local discovery).
+        LLMNR = "false";
+        MulticastDNS = "false";
         DNS = [ "9.9.9.9#dns.quad9.net" "208.67.222.222#dns.opendns.com" "1.1.1.1#cloudflare-dns.com" ];
         FallbackDNS = [ "8.8.8.8#dns.google" ];
       };
