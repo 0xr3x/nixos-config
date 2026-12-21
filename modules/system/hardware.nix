@@ -63,10 +63,10 @@
     libheif
   ];
 
-  # Bluetooth
+  # Bluetooth (keep off at boot in public spaces; toggle from Plasma tray when needed)
   hardware.bluetooth = {
     enable = true;
-    powerOnBoot = true;
+    powerOnBoot = false;
   };
 
   # YubiKey: udev rules (hardware.yubikey was removed upstream)
