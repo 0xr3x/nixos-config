@@ -7,7 +7,6 @@
     ./modules/home/git.nix
     ./modules/home/devenv.nix
     ./modules/home/claude-devcontainer.nix
-    ./modules/home/brave.nix
     ./modules/home/flatpak.nix
     ./modules/home/claude-desktop.nix
     ./modules/home/rstudio.nix
