@@ -4,6 +4,8 @@
   # User-level Flatpak apps and permission overrides (system-wide apps are in modules/system/desktop.nix).
   imports = [ inputs.nix-flatpak.homeManagerModules.nix-flatpak ];
 
+  services.flatpak.update.auto.enable = true;
+
   services.flatpak.packages = [
     "com.brave.Browser"
   ];
