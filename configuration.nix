@@ -23,7 +23,6 @@
     download-buffer-size = 128 * 1024 * 1024;
 
     # Optimizations
-    auto-optimise-store = true;
     # Keep only root trusted; @wheel is effectively root-equivalent in Nix,
     # and `nh` / `sudo nixos-rebuild` already elevate to root.
     trusted-users = [ "root" ];
@@ -43,16 +42,24 @@
     # Better error messages and debugging
     log-lines = 25;
     show-trace = true;
-    keep-failed = true;
-    keep-derivations = true;
     fallback = true;
   };
 
-  # Automatic garbage collection
-  nix.gc = {
+  # Scheduled store deduplication (avoids synchronous hard-linking overhead on the DRAM-less NVMe)
+  nix.optimise = {
     automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 30d";
+    dates = [ "weekly" ];
+  };
+
+  # Nix helper + safe weekly GC (always retains at least 5 generations even after >30 days idle)
+  programs.nh = {
+    enable = true;
+    flake = "/home/rex/nixos-config";
+    clean = {
+      enable = true;
+      dates = "weekly";
+      extraArgs = "--keep-since 30d --keep 5";
+    };
   };
 
   # Bootloader.
