@@ -1,6 +1,15 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
+  powerManagement.enable = true;
+
+  # Power & battery inspection CLI tools
+  environment.systemPackages = with pkgs; [
+    acpi
+    brightnessctl
+    powertop
+  ];
+
   # TLP tuned for Intel 12th Gen Alder Lake (i5-1240P) HWP race-to-idle
   services.tlp = {
     enable = true;

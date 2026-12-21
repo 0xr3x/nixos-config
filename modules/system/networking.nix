@@ -90,17 +90,4 @@ in
   # but not the global switch, so without this the hotspot hands out DHCP leases
   # and DNS but never actually routes clients to the internet.
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
-
-  # Time zone
-  time.timeZone = "Europe/London";
-
-  # Locale settings
-  i18n.defaultLocale = "es_AR.UTF-8";
-
-  i18n.extraLocaleSettings = {
-    LC_MONETARY = "en_GB.UTF-8";    
-    LC_TIME = "en_GB.UTF-8";
-    LC_NUMERIC = "en_GB.UTF-8";
-    LC_PAPER = "en_GB.UTF-8";
-  };
 }

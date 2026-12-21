@@ -1,20 +1,32 @@
 { config, inputs, ... }:
 
 {
-  # User-level Flatpak apps and permission overrides (system-wide apps are in modules/system/desktop.nix).
+  # All declarative Flatpak apps and sandbox overrides live here (the Flatpak daemon is enabled in desktop.nix).
   imports = [ inputs.nix-flatpak.homeManagerModules.nix-flatpak ];
 
   services.flatpak.update.auto.enable = true;
 
   services.flatpak.packages = [
     "com.brave.Browser"
+    "com.github.qarmin.czkawka"
+    "com.nuclearplayer.Nuclear"
+    "com.surfshark.Surfshark"
     "com.wps.Office"
+    "io.github.celluloid_player.Celluloid"
+    "org.chromium.Chromium"
   ];
 
   # Persistent browser profile directory for MCP browser automation
   services.flatpak.overrides.settings."com.brave.Browser".Context.filesystems = [
     "${config.home.homeDirectory}/mcp/linkedin-data"
   ];
+
+  # Brave runs through XWayland: native Wayland aborts on Vulkan ("--ozone-platform=wayland is not
+  # compatible with Vulkan"), which also breaks Playwright/patchright launches.
+  home.file.".var/app/com.brave.Browser/config/brave-flags.conf".text = ''
+    --ozone-platform=x11
+    --disable-dev-shm-usage
+  '';
 
   # Sandbox WPS Office with Bubblewrap (no network, no broad $HOME or host access;
   # scoped to ~/Documents/wps so it cannot touch ~/Documents/dbt repos. KDE's XDG
