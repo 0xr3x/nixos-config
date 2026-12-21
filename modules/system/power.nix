@@ -1,37 +1,31 @@
-{ config, pkgs, ... }:
+{ ... }:
 
 {
-  # TLP for power management
+  # TLP tuned for Intel 12th Gen Alder Lake (i5-1240P) HWP race-to-idle
   services.tlp = {
     enable = true;
     settings = {
-      # CPU settings - AGGRESSIVE power saving on battery
-      CPU_SCALING_GOVERNOR_ON_AC = "performance";
+      # Active HWP powersave governor lets the CPU hit full turbo on load while staying cool/quiet at idle
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
       CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
 
-      CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
 
-      # Limit CPU to 50% max performance on battery
+      # Allow full burst performance on battery so short tasks finish faster and return to deep C-states
       CPU_MIN_PERF_ON_AC = 0;
       CPU_MAX_PERF_ON_AC = 100;
       CPU_MIN_PERF_ON_BAT = 0;
-      CPU_MAX_PERF_ON_BAT = 50;
+      CPU_MAX_PERF_ON_BAT = 100;
 
-      # Disable turbo boost on battery
       CPU_BOOST_ON_AC = 1;
-      CPU_BOOST_ON_BAT = 0;
+      CPU_BOOST_ON_BAT = 1;
 
-      # Platform profile
-      PLATFORM_PROFILE_ON_AC = "performance";
+      PLATFORM_PROFILE_ON_AC = "balanced";
       PLATFORM_PROFILE_ON_BAT = "low-power";
 
-      # Disk settings
-      DISK_DEVICES = "nvme0n1";
-      DISK_IOSCHED = "none";
-
-      # Aggressive runtime PM on battery
-      RUNTIME_PM_ON_AC = "on";
+      # Runtime PM on both AC and battery
+      RUNTIME_PM_ON_AC = "auto";
       RUNTIME_PM_ON_BAT = "auto";
 
       # USB autosuspend
@@ -54,21 +48,23 @@
   # Compressed in-RAM swap (higher priority than the hibernation swap file below)
   zramSwap.enable = true;
 
+  # Tune VM for zram (no multi-page spinning-disk readahead) and 46 GiB RAM
+  boot.kernel.sysctl."vm.page-cluster" = 0;
+  boot.kernel.sysctl."vm.vfs_cache_pressure" = 50;
+
   # Swap file for hibernation, sized to hold RAM (46 GiB). It lives on the LUKS root, so the image is encrypted at rest.
-  # The systemd initrd finds the resume location itself (HibernateLocation EFI variable), so no resume_offset is needed.
+  # systemd initrd finds the resume location itself via the HibernateLocation EFI variable.
   swapDevices = [ { device = "/var/lib/swapfile"; size = 48 * 1024; } ];
 
   # Suspend first, then write RAM to disk and power off, so a closed laptop doesn't drain the battery flat
   systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
 
-  # Laptop lid actions
+  # Laptop lid and power button actions (leave idle sleep to KDE PowerDevil so AC/battery profiles & media work)
   services.logind.settings = {
     Login = {
       HandleLidSwitch = "suspend-then-hibernate";
       HandleLidSwitchExternalPower = "lock";
       HandlePowerKey = "suspend-then-hibernate";
-      IdleAction = "suspend-then-hibernate";
-      IdleActionSec = "5min";
     };
   };
 }
