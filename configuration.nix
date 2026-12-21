@@ -69,18 +69,31 @@
   };
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 3;
-  boot.tmp.cleanOnBoot = true;
+  # Keep /tmp in RAM (46 GiB available; avoids encrypted writes to the DRAM-less NVMe)
+  boot.tmp.useTmpfs = true;
 
   # Allow TRIM and bypass dm-crypt workqueues for lower latency on the DRAM-less NVMe SSD
   boot.initrd.luks.devices."luks-adcf7bf9-0b1d-4779-a963-9e4a1a922e28" = {
     allowDiscards = true;
     bypassWorkqueues = true;
   };
+  services.fstrim.enable = true;
 
-  # Prevent desktop freezes if a runaway build/browser/agent exhausts RAM
+  # Cap systemd journal size (default allows up to 4 GiB)
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    MaxRetentionSec = "1month";
+  };
+
+  # Prevent desktop freezes if a runaway build/browser/agent exhausts RAM.
+  # Thresholds account for the 48 GiB hibernation swapfile (~68% of total swap) so earlyoom
+  # triggers as soon as zram fills rather than thrashing 40+ GiB onto NVMe.
   services.earlyoom = {
     enable = true;
     enableNotifications = true;
+    freeMemThreshold = 10;
+    freeSwapThreshold = 70;
+    freeSwapKillThreshold = 65;
   };
 
   # Power management optimizations
@@ -91,9 +104,7 @@
     "splash"               # Show splash screen
     "intel_iommu=on"       # VT-d DMA protection (important for Thunderbolt)
     "iommu=force"          # Enforce IOMMU isolation rather than passthrough
-    "i915.enable_psr=1"    # Panel self-refresh - saves screen power
-    "i915.enable_fbc=1"    # Framebuffer compression
-    "i915.enable_guc=3"    # GuC/HuC firmware (better power management)
+    "i915.enable_guc=3"    # GuC/HuC firmware (PSR2 and FBC are auto-enabled by default on Gen 12+)
   ];
 
   # Plymouth boot splash
