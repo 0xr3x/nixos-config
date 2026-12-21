@@ -60,7 +60,7 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 
 ## AI Tooling & MCP
 
-`claude-code` is installed declaratively via `home.packages` in `home.nix` and tracks `nixpkgs` — there is no pinned version or hash to bump, and running `update` (`nh os switch --update`) keeps it current. Do not install it via `curl | bash`; that shadows the Nix-managed binary with an unmanaged one in `~/.local/bin`.
+`claude-code` and `antigravity-cli` (`agy`) are installed declaratively via `home.packages` in `home.nix` and track `nixpkgs` — there is no pinned version or hash to bump, and running `update` (`nh os switch --update`) keeps them current. Do not install either via `curl | bash`; that shadows the Nix-managed binary with an unmanaged one in `~/.local/bin`.
 
 No MCP servers are registered globally, deliberately. `freecad-mcp` (`~/.local/bin/freecad-mcp`, installed as a `uv` tool) connects to a **running FreeCAD instance**, so registering it at user scope would make it fail to start on every unrelated session. Register it only while doing CAD work:
 
