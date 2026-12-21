@@ -33,6 +33,10 @@ done
 # bump <name> <nix file> <new version> <url> [expected sha256 hex]
 bump() {
   local name=$1 file=$2 new=$3 url=$4 expect=${5:-}
+  [[ "$new" =~ ^[0-9A-Za-z._+-]+$ ]] || {
+    echo "✗ $name: refusing suspicious version string: $new" >&2
+    return 1
+  }
   local cur
   cur=$(sed -nE 's/^ *version = "([^"]+)";.*/\1/p' "$file" | head -1)
   if [[ "$cur" == "$new" ]]; then
@@ -59,7 +63,7 @@ bump() {
 # Claude Desktop: newest .deb in Anthropic's apt index; the index also publishes each package's SHA256.
 claude_desktop() {
   local base=https://downloads.claude.ai/claude-desktop/apt/stable
-  local idx entry fn ver sum
+  local idx fn ver sum
   idx=$(curl -fsS "$base/dists/stable/main/binary-amd64/Packages")
   fn=$(grep '^Filename:' <<<"$idx" | cut -d' ' -f2 | sort -V | tail -1)
   ver=$(sed -E 's|.*_([^_]+)_amd64\.deb|\1|' <<<"$fn")
@@ -73,7 +77,8 @@ rstudio() {
   loc=$(curl -fsSI https://rstudio.org/download/latest/stable/desktop/jammy/rstudio-latest-amd64.deb \
     | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')
   ver=$(sed -E 's|.*/rstudio-(.+)-amd64\.deb|\1|' <<<"$loc")
-  [[ -n "$ver" && "$loc" == https://* ]] || { echo "✗ rstudio: could not resolve latest version" >&2; return 1; }
+  [[ -n "$ver" && ( "$loc" == https://s3.amazonaws.com/rstudio-desktop/* || "$loc" == https://download1.rstudio.org/* ) ]] \
+    || { echo "✗ rstudio: unexpected redirect URL or version: $loc" >&2; return 1; }
   bump rstudio modules/home/rstudio.nix "$ver" "$loc"
 }
 
@@ -90,6 +95,8 @@ verify_dbt_fusion_nix() {
     url=$(git show "$ref:static.json" | jq -r ".$comp.url")
     ver=$(git show "$ref:static.json" | jq -r ".$comp.version")
     want=$(git show "$ref:static.json" | jq -r ".$comp.hashes[\"$sys\"]")
+    [[ "$url" == https://public.cdn.getdbt.com/* ]] \
+      || { echo "  ✗ $comp now downloads from an unexpected host: $url"; return 1; }
     got=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$url-v$ver-$sys.tar.gz" 2>/dev/null)")
     [[ "$got" == "$want" ]] || { echo "  ✗ $comp $ver: pinned $want but CDN serves $got"; return 1; }
     echo "  ✓ $comp $ver hash matches what the dbt CDN serves"
@@ -123,16 +130,16 @@ scan_diff() {
   local added hosts_old hosts_new flags sens
   added=$(git diff -U0 HEAD...upstream/"$1" -- . "${excl[@]}" | grep -E '^\+[^+]' || true)
 
-  sens=$(git diff --name-only HEAD...upstream/"$1" | grep -E '(^|/)(flake\.(nix|lock)|[^/]+\.nix|package\.json|Dockerfile|install\.sh|.*\.sh|\.github/workflows/.*|static\.json)$' || true)
-  [[ -n "$sens" ]] && { echo "  sensitive files changed:"; sed 's/^/    /' <<<"$sens" | head -25; }
+  sens=$(git diff --name-only HEAD...upstream/"$1" | grep -E '(^|/)(flake\.(nix|lock)|[^/]+\.nix|package\.json|Dockerfile|Makefile|docker-compose.*\.ya?ml|devcontainer\.json|install\.sh|.*\.sh|\.github/workflows/.*|static\.json|sources\.json)$' || true)
+  [[ -n "$sens" ]] && { echo "  sensitive files changed:"; printf '%s\n' "$sens" | sed 's/^/    /' | head -25; }
 
   hosts_old=$(git grep -ohE 'https?://[A-Za-z0-9._-]+' HEAD 2>/dev/null | sort -u || true)
   hosts_new=$(grep -oE 'https?://[A-Za-z0-9._-]+' <<<"$added" | sort -u || true)
   hosts_new=$(comm -13 <(echo "$hosts_old") <(echo "$hosts_new") | grep -vE 'w3\.org|schema|example\.' || true)
-  [[ -n "$hosts_new" ]] && { echo "  NEW hosts in added code (check each is expected):"; sed 's/^/    /' <<<"$hosts_new" | head -25; }
+  [[ -n "$hosts_new" ]] && { echo "  NEW hosts in added code (check each is expected):"; printf '%s\n' "$hosts_new" | sed 's/^/    /' | head -25; }
 
   flags=$(grep -iE 'curl[^|]*\|[^|]*(sh|bash)|wget[^|]*\|[^|]*(sh|bash)|base64 +(-d|--decode)|\beval\(|new Function\(|nodeIntegration: *true|contextIsolation: *false|webSecurity: *false|sandbox: *false|--no-sandbox|ignore-certificate|disable-web-security|child_process|pull_request_target|--privileged|SYS_ADMIN|chmod \+s|authorized_keys|\.ssh/|id_rsa' <<<"$added" | cut -c1-160 | head -20 || true)
-  [[ -n "$flags" ]] && { echo "  RED-FLAG patterns in added lines (review each):"; sed 's/^/    /' <<<"$flags"; }
+  [[ -n "$flags" ]] && { echo "  RED-FLAG patterns in added lines (review each):"; printf '%s\n' "$flags" | sed 's/^/    /'; }
   [[ -z "$sens$hosts_new$flags" ]] && echo "  no heuristic findings"
   return 0
 }
@@ -155,8 +162,8 @@ sync_fork() {
   tmp=$(mktemp -d)
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp'" RETURN
-  # Untrusted code: only read through git, never build or run anything from it.
-  git clone -q --filter=blob:none "https://github.com/$fork.git" "$tmp/repo"
+  # Untrusted code: never check out a working tree or build/run anything from it.
+  git clone -q --no-checkout --filter=blob:none "https://github.com/$fork.git" "$tmp/repo"
   (
     cd "$tmp/repo"
     git remote add upstream "https://github.com/$parent.git"
