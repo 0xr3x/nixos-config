@@ -7,6 +7,7 @@
     ./modules/home/git.nix
     ./modules/home/devenv.nix
     ./modules/home/claude-devcontainer.nix
+    ./modules/home/dbt.nix
     ./modules/home/flatpak.nix
     ./modules/home/claude-desktop.nix
     ./modules/home/rstudio.nix
@@ -72,12 +73,6 @@
     nil         # Nix language server
     nixd        # Nix language server; Zed's Nix extension tries both nixd and nil on PATH
     claude-code # AI coding assistant; tracks nixpkgs, no manual version pin
-
-    # dbt Fusion (CLI + LSP) — provided by the dbt-fusion overlay (flake.nix),
-    # a personal fork of rfaulhaber/dbt-fusion-nix; not a curl-installed
-    # binary, so it stays reproducible and doesn't shadow itself on $PATH
-    dbt
-    dbt-lsp
 
     # Office (WPS Office is installed as a network-isolated Flatpak in modules/home/flatpak.nix)
     poppler-utils # CLI PDF tools: pdftotext, pdftoppm, pdfinfo, pdfunite, pdfseparate
