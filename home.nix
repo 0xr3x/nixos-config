@@ -3,6 +3,7 @@
 {
   imports = [
     ./modules/home/terminal.nix
+    ./modules/home/theme.nix
     ./modules/home/shell.nix
     ./modules/home/git.nix
     ./modules/home/devenv.nix
@@ -64,12 +65,12 @@
     # pkgs-stable: unstable foundry 1.8.6 fails to build (aws-lc-sys wants a system AWS-LC) and isn't cached
     pkgs-stable.foundry
     gh       # GitHub CLI
-    lazygit     # TUI for git
+    # lazygit is enabled in modules/home/theme.nix
     docker-compose
     mongodb-compass # MongoDB GUI
     openssl
     zed-editor
-    vscode      # VS Code, for the dbt VS Code extension's Fusion-powered IDE features
+    # vscode is enabled in modules/home/theme.nix (with Dracula theme; keeps dbt Fusion extension mutable)
     nil         # Nix language server
     nixd        # Nix language server; Zed's Nix extension tries both nixd and nil on PATH
     claude-code # AI coding assistant; tracks nixpkgs, no manual version pin
@@ -99,8 +100,7 @@
     # Torrents
     transmission_4-gtk
 
-    # System monitoring
-    btop
+    # System monitoring (btop is enabled in modules/home/theme.nix)
     dust        # Better du
     duf         # Better df
     procs       # Better ps
@@ -108,11 +108,10 @@
     # Sandboxing
     bubblewrap
 
-    # CLI utilities
+    # CLI utilities (bat is enabled in modules/home/theme.nix)
     ripgrep
     fd
     eza
-    bat
     jq      # JSON processor
     yq-go   # YAML processor
     httpie  # better curl for APIs
