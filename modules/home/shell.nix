@@ -157,6 +157,7 @@ GITIGNORE_EOF
     enable = true;
     enableBashIntegration = true;
     defaultCommand = "fd --type f";  # use fd instead of find
+    historyWidget.command = "";      # let atuin own Ctrl-R
   };
 
   # Auto-load project environments
@@ -170,6 +171,19 @@ GITIGNORE_EOF
   programs.zoxide = {
     enable = true;
     enableBashIntegration = true;
+  };
+
+  # Fuzzy, searchable local shell history (sync and update checks disabled)
+  programs.atuin = {
+    enable = true;
+    enableBashIntegration = true;
+    settings = {
+      auto_sync = false;
+      sync_address = "";
+      update_check = false;
+      filter_mode_shell_up_key_binding = "directory";
+      search_mode = "fuzzy";
+    };
   };
 
   # Better manpages (skip mandb cache regeneration on every rebuild)
