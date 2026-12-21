@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, lib, ... }:
 
 {
   # Kitty terminal
@@ -98,4 +98,26 @@
       "ctrl+shift+v" = "paste_from_clipboard";
     };
   };
+
+  # Register Ctrl+Alt+T as Kitty's global launch shortcut in KDE Plasma 6
+  # (native kglobalaccel desktop-entry mechanism, same as Dolphin's Meta+E).
+  xdg.dataFile."kglobalaccel/kitty.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=kitty
+    GenericName=Terminal emulator
+    Comment=Fast, feature-rich, GPU based terminal
+    Exec=kitty
+    Icon=kitty
+    Categories=System;TerminalEmulator;
+    StartupNotify=true
+    X-KDE-Shortcuts=Ctrl+Alt+T
+  '';
+
+  # Set Kitty as KDE's default terminal (konsole is excluded in modules/system/desktop.nix).
+  # Written via kwriteconfig6 rather than xdg.configFile so Plasma can keep mutating kdeglobals.
+  home.activation.configureKdeTerminal = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalApplication kitty
+    run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalService kitty.desktop
+  '';
 }
