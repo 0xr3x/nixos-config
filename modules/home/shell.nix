@@ -71,7 +71,6 @@
     enableBashIntegration = true;
     settings = {
       auto_sync = false;
-      sync_address = "";
       update_check = false;
       filter_mode_shell_up_key_binding = "directory";
       search_mode = "fuzzy";
