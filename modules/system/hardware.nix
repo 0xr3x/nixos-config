@@ -14,7 +14,7 @@
     openFirewall = true;
   };
 
-  # Enable sound with pipewire
+  # Enable sound with PipeWire + higher-quality BlueZ codecs
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -22,20 +22,31 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    wireplumber.enable = true;
+    wireplumber = {
+      enable = true;
+      extraConfig."10-bluez" = {
+        "monitor.bluez.properties" = {
+          "bluez5.enable-sbc-xq" = true;
+          "bluez5.enable-msbc" = true;
+          "bluez5.enable-hw-volume" = true;
+        };
+      };
+    };
   };
 
   # Fingerprint reader
   services.fprintd.enable = true;
   security.pam.services = {
     login.fprintAuth = true;
+    kscreenlocker.fprintAuth = true;
+    polkit-1.fprintAuth = true;
     sudo = {
-      # Don't use fprintAuth = true as it waits even after password entry
-      # Instead, make fingerprint truly optional using rules
+      # Short single-try timeout so sudo falls through promptly to password when docked/lid closed
       rules.auth.fprintd = {
-        order = config.security.pam.services.login.rules.auth.unix.order - 10;
+        order = config.security.pam.services.sudo.rules.auth.unix.order - 10;
         control = "sufficient";
         modulePath = "${pkgs.fprintd}/lib/security/pam_fprintd.so";
+        args = [ "max-tries=1" "timeout=5" ];
       };
     };
   };
@@ -49,24 +60,19 @@
     ];
   };
 
-  # Proprietary codecs and media libraries
+  # Media tools
   environment.systemPackages = with pkgs; [
     ffmpeg-full
-    gst_all_1.gstreamer
-    gst_all_1.gst-plugins-base
-    gst_all_1.gst-plugins-good
-    gst_all_1.gst-plugins-bad
-    gst_all_1.gst-plugins-ugly
-    gst_all_1.gst-libav
-    x265
-    libde265
-    libheif
   ];
 
-  # Bluetooth (keep off at boot in public spaces; toggle from Plasma tray when needed)
+  # Bluetooth (off at boot in public spaces; enable Experimental for battery reporting in Plasma)
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = false;
+    settings.General = {
+      Experimental = true;
+      FastConnectable = true;
+    };
   };
 
   # YubiKey: udev rules (hardware.yubikey was removed upstream)
@@ -88,9 +94,4 @@
     enable = true;
     notifications.systembus-notify.enable = true;
   };
-
-  # Faster key repeat for developers
-  services.xserver.autoRepeatDelay = 200;
-  services.xserver.autoRepeatInterval = 30;
-
 }

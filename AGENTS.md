@@ -22,7 +22,9 @@ cleanup          # nh clean all --keep 5
 nix flake lock && rebuild
 ```
 
-There are no separate unit tests or linters configured for this repo. Validation happens via `nix flake check --no-build` / `nix eval` and at `nixos-rebuild switch` time. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix` files with `git add` before evaluating or rebuilding.
+Validation runs automatically in CI (`.github/workflows/check.yml`: `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`) and at `nixos-rebuild switch` time. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix` files with `git add` before evaluating or rebuilding.
+
+`origin/main` is protected by a GitHub ruleset: all changes must go through a feature branch and pull request with signed commits and a passing `check` CI run (no direct pushes to `main`).
 
 Note that `sudo` on this machine requires a fingerprint or password at an interactive terminal, so an agent must not run `rebuild` or `update`—always hand those steps back to the user after verifying flake evaluation.
 
@@ -37,12 +39,12 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 This separation matters: system modules use `{ config, pkgs, ... }` and configure services/boot/networking. Home modules configure user programs and dotfiles.
 
 **Security model** (central design concern):
-- Firewall deny-by-default; USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
+- `nftables` deny-by-default firewall (`forward` drops by default); USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
 - WPS Office sandboxed as a Flatpak with no network and restricted filesystem overrides (`modules/home/flatpak.nix`)
-- Podman with rootless containers, docker-compat (`virtualisation.nix`)
+- Rootless Podman (`docker`-compat, `systemd.user.sockets.podman`, no rootful `podman`/`docker` group) (`virtualisation.nix`)
 - 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`)
-- Strict `umask 077` at both PAM and shell level (`security.nix`)
-- DNS-over-TLS, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
+- Strict `umask 077`, kernel/network hardening sysctls, `security.sudo.execWheelOnly`, VT-d IOMMU (`security.nix`, `configuration.nix`)
+- DNS-over-TLS, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
 - `nix.settings.trusted-users` restricted to `[ "root" ]` (`configuration.nix`)
 
 **Development environments**: Two container approaches coexist:
