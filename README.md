@@ -7,8 +7,8 @@ Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-
 - **OS**: NixOS (`nixos-unstable` + `nixos-26.11` fallback) with Flakes and Home Manager
 - **Desktop**: KDE Plasma 6 (Wayland) + Kitty
 - **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
-- **Power**: TLP battery profile (50% max CPU on battery) + encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: Deny-by-default firewall, USBGuard, sandboxed WPS Office Flatpak (no network), rootless Podman, 1Password SSH agent + commit signing, `umask 077`, kernel hardening sysctls, DNS-over-TLS + MAC randomization
+- **Power**: Intel `thermald`, TLP Alder Lake profile, `zramSwap`, and encrypted swap-file `suspend-then-hibernate`
+- **Hardening**: `nftables` deny-by-default firewall, USBGuard (local rules), sandboxed WPS Office Flatpak (`!network`), rootless Podman, 1Password SSH agent + signed commits, `umask 077`, kernel/network hardening sysctls, VT-d IOMMU, DNS-over-TLS, LLMNR disabled, MAC randomization
 
 ## Structure
 
@@ -28,7 +28,7 @@ modules/
 │   ├── desktop.nix         # KDE Plasma 6, Flatpak, fonts, Wayland env
 │   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
 │   ├── networking.nix      # NetworkManager, systemd-resolved (DoT), MAC randomization
-│   ├── power.nix           # TLP, PowerTOP, hibernation swap file
+│   ├── power.nix           # TLP, thermald, zramSwap, hibernation swap file
 │   ├── security.nix        # Firewall, USBGuard, 1Password, umask, kernel hardening
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
@@ -39,7 +39,7 @@ modules/
     ├── flatpak.nix         # User-level Flatpak apps and overrides
     ├── git.nix             # Git settings and 1Password SSH signing
     ├── rstudio.nix         # RStudio repackaged from Posit's .deb
-    ├── shell.nix           # Bash, Starship, fzf, direnv, zoxide, dbt helpers
+    ├── shell.nix           # Bash, Starship, atuin, fzf, direnv, zoxide, dbt helpers
     └── terminal.nix        # Kitty configuration
 
 WORKFLOWS.md                # Containerized development workflows
@@ -70,7 +70,7 @@ update                # nh os switch --update
 cleanup               # nh clean all --keep 5
 
 # Flake & vendor package updates
-nix flake check
+nix flake check --no-build
 ./bump-versions.sh --check
 
 # Power
@@ -94,7 +94,7 @@ This system is maintained with AI coding agents (Claude Code, Antigravity, Copil
 
 ## Maintenance
 
-- **Garbage collection**: Weekly automatic `nix.gc` deleting generations older than 30 days.
+- **Garbage collection**: Weekly automatic `programs.nh.clean` (`--keep-since 30d --keep 5`) + weekly `nix.optimise`.
 - **Updates**: Run `update` (`nh os switch --update`) manually so `nvd` package diffs can be reviewed and `flake.lock` commits signed.
 - **Vendor `.deb` packages & forks**: `./bump-versions.sh` checks Anthropic/Posit releases and audits upstream diffs/hashes before merging forks.
 

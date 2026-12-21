@@ -17,7 +17,7 @@ Validate the current repo state and rebuild the system directly from `~/nixos-co
 
 4. Hand `rebuild` (`nh os switch`) back to me — it requires `sudo` with a fingerprint or password at an interactive terminal, so print the command and stop without trying to run it.
 
-5. After rebuilding, remind me to review `git diff` (including any `flake.lock` changes) and commit.
+5. After rebuilding, remind me to review `git diff` (including any `flake.lock` changes), commit on a branch, and open a PR (`main` requires PRs + passing `check` CI + signed commits).
 
 ## Notes
 

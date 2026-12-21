@@ -3,9 +3,7 @@
 let
   # Claude Desktop (Linux beta) is only published as a .deb from Anthropic's apt repo
   # (https://code.claude.com/docs/en/desktop-linux), so it is repackaged here instead of installed with apt.
-  # It does not self-update: to bump, look up the newest Filename in
-  #   https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages
-  # then update `version` and `hash` (nix-prefetch-url <url> | xargs nix hash convert --hash-algo sha256 --to sri).
+  # It does not self-update: run `./bump-versions.sh` to check and bump `version` + `hash`.
   claude-desktop = pkgs.stdenv.mkDerivation rec {
     pname = "claude-desktop";
     version = "6.28899.6";
