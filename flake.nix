@@ -49,7 +49,6 @@
 
       modules = [
         ./configuration.nix
-        inputs.nix-flatpak.nixosModules.nix-flatpak
 
         # Home Manager
         home-manager.nixosModules.home-manager

@@ -32,16 +32,8 @@
     TERMINAL = "kitty";
   };
 
-  # Flatpak (system-wide apps installed by nix-flatpak on rebuild; user-level apps live in modules/home/flatpak.nix)
+  # Enable Flatpak daemon (all Flatpak apps and overrides are declared in modules/home/flatpak.nix)
   services.flatpak.enable = true;
-  services.flatpak.update.auto.enable = true;
-  services.flatpak.packages = [
-    "com.github.qarmin.czkawka"
-    "com.nuclearplayer.Nuclear"
-    "com.surfshark.Surfshark"
-    "io.github.celluloid_player.Celluloid"
-    "org.chromium.Chromium"
-  ];
   xdg.portal.enable = true;
   # KDE implementation for portals (file dialog, screenshare, etc.). Chromium
   # and other Electron/Ozone apps rely on this behaving correctly on Plasma Wayland.
