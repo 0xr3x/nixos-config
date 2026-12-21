@@ -43,6 +43,9 @@
     };
   };
 
+  # Intel DPTF thermal daemon (cooler thermals, quieter fan, better battery/boost on Alder Lake)
+  services.thermald.enable = true;
+
   # Disable conflicting services
   services.power-profiles-daemon.enable = false;
   # Don't enable powerManagement.powertop (powertop --auto-tune conflicts with TLP's USB/PCI tuning;
