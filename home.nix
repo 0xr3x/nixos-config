@@ -73,6 +73,7 @@
     nil         # Nix language server
     nixd        # Nix language server; Zed's Nix extension tries both nixd and nil on PATH
     claude-code # AI coding assistant; tracks nixpkgs, no manual version pin
+    antigravity-cli # Google Antigravity CLI (`agy`); tracks nixpkgs, no manual version pin
 
     # Office (WPS Office is installed as a network-isolated Flatpak in modules/home/flatpak.nix)
     poppler-utils # CLI PDF tools: pdftotext, pdftoppm, pdfinfo, pdfunite, pdfseparate
