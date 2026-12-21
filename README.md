@@ -8,7 +8,7 @@ Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-
 - **Desktop**: KDE Plasma 6 (Wayland) + Kitty
 - **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
 - **Power**: TLP battery profile (50% max CPU on battery) + encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: Deny-by-default firewall, USBGuard, Firejail for WPS Office (no network), rootless Podman, 1Password SSH agent + commit signing, `umask 077`, DNS-over-TLS + MAC randomization
+- **Hardening**: Deny-by-default firewall, USBGuard, sandboxed WPS Office Flatpak (no network), rootless Podman, 1Password SSH agent + commit signing, `umask 077`, kernel hardening sysctls, DNS-over-TLS + MAC randomization
 
 ## Structure
 
@@ -29,7 +29,7 @@ modules/
 │   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
 │   ├── networking.nix      # NetworkManager, systemd-resolved (DoT), MAC randomization
 │   ├── power.nix           # TLP, PowerTOP, hibernation swap file
-│   ├── security.nix        # Firewall, USBGuard, Firejail, 1Password, umask
+│   ├── security.nix        # Firewall, USBGuard, 1Password, umask, kernel hardening
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
     ├── brave.nix           # Brave Flatpak XWayland/Vulkan flags

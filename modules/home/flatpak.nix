@@ -8,12 +8,20 @@
 
   services.flatpak.packages = [
     "com.brave.Browser"
+    "com.wps.Office"
   ];
 
   # Persistent browser profile directory for MCP browser automation
   services.flatpak.overrides.settings."com.brave.Browser".Context.filesystems = [
     "${config.home.homeDirectory}/mcp/linkedin-data"
   ];
+
+  # Sandbox WPS Office with Bubblewrap (no network, no broad $HOME or host access;
+  # KDE's XDG file portal still allows opening individual files outside ~/Documents).
+  services.flatpak.overrides.settings."com.wps.Office".Context = {
+    shared = [ "!network" ];
+    filesystems = [ "!host" "!home" "xdg-documents" ];
+  };
 
   # KDE Plasma browser integration for the Chromium Flatpak
   services.flatpak.overrides.settings."org.chromium.Chromium"."Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
