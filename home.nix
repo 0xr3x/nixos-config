@@ -125,7 +125,6 @@
     jq      # JSON processor
     yq-go   # YAML processor
     httpie  # better curl for APIs
-    nh      # nix-helper: better nixos-rebuild
     nvd     # nix version diff
     ncdu    # Interactive disk usage
 
