@@ -70,6 +70,12 @@
     bypassWorkqueues = true;
   };
 
+  # Prevent desktop freezes if a runaway build/browser/agent exhausts RAM
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+  };
+
   # Power management optimizations
   powerManagement.enable = true;
 
