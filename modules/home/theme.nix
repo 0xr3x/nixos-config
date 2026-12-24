@@ -46,6 +46,163 @@ let
     EOF
   '';
 
+  # Alucard (Dracula's official light palette, https://draculatheme.com/alucard) for Plasma.
+  # nixpkgs' dracula-theme ships only dark KDE schemes, so this provides a light color
+  # scheme plus a Look-and-Feel package for Plasma's automatic day/night switching.
+  # Accent/text colors are the official palette; the window, alternate-row and title-bar
+  # backgrounds are slightly darker shades of #fffbeb chosen here (not part of the spec).
+  alucardKdeTheme = pkgs.runCommand "alucard-kde-theme" { } ''
+    mkdir -p "$out/share/color-schemes" "$out/share/plasma/look-and-feel/Alucard/contents"
+
+    cat > "$out/share/color-schemes/Alucard.colors" << 'EOF'
+    [ColorEffects:Disabled]
+    Color=207,207,222
+    ColorAmount=0
+    ColorEffect=0
+    ContrastAmount=0.65
+    ContrastEffect=1
+    IntensityAmount=0.1
+    IntensityEffect=2
+
+    [ColorEffects:Inactive]
+    ChangeSelectionColor=true
+    Color=108,102,75
+    ColorAmount=0.025
+    ColorEffect=2
+    ContrastAmount=0.1
+    ContrastEffect=2
+    Enable=false
+    IntensityAmount=0
+    IntensityEffect=0
+
+    [Colors:Button]
+    BackgroundAlternate=236,230,210
+    BackgroundNormal=245,240,222
+    DecorationFocus=100,74,201
+    DecorationHover=100,74,201
+    ForegroundActive=100,74,201
+    ForegroundInactive=108,102,75
+    ForegroundLink=3,106,150
+    ForegroundNegative=203,58,42
+    ForegroundNeutral=163,77,20
+    ForegroundNormal=31,31,31
+    ForegroundPositive=20,113,10
+    ForegroundVisited=163,20,77
+
+    [Colors:Selection]
+    BackgroundAlternate=207,207,222
+    BackgroundNormal=207,207,222
+    DecorationFocus=100,74,201
+    DecorationHover=100,74,201
+    ForegroundActive=100,74,201
+    ForegroundInactive=108,102,75
+    ForegroundLink=3,106,150
+    ForegroundNegative=203,58,42
+    ForegroundNeutral=163,77,20
+    ForegroundNormal=31,31,31
+    ForegroundPositive=20,113,10
+    ForegroundVisited=163,20,77
+
+    [Colors:Tooltip]
+    BackgroundAlternate=245,240,222
+    BackgroundNormal=255,251,235
+    DecorationFocus=100,74,201
+    DecorationHover=100,74,201
+    ForegroundActive=100,74,201
+    ForegroundInactive=108,102,75
+    ForegroundLink=3,106,150
+    ForegroundNegative=203,58,42
+    ForegroundNeutral=163,77,20
+    ForegroundNormal=31,31,31
+    ForegroundPositive=20,113,10
+    ForegroundVisited=163,20,77
+
+    [Colors:View]
+    BackgroundAlternate=245,240,222
+    BackgroundNormal=255,251,235
+    DecorationFocus=100,74,201
+    DecorationHover=100,74,201
+    ForegroundActive=3,106,150
+    ForegroundInactive=108,102,75
+    ForegroundLink=3,106,150
+    ForegroundNegative=203,58,42
+    ForegroundNeutral=163,77,20
+    ForegroundNormal=31,31,31
+    ForegroundPositive=20,113,10
+    ForegroundVisited=163,20,77
+
+    [Colors:Window]
+    BackgroundAlternate=236,230,210
+    BackgroundNormal=245,240,222
+    DecorationFocus=100,74,201
+    DecorationHover=100,74,201
+    ForegroundActive=3,106,150
+    ForegroundInactive=108,102,75
+    ForegroundLink=3,106,150
+    ForegroundNegative=203,58,42
+    ForegroundNeutral=163,77,20
+    ForegroundNormal=31,31,31
+    ForegroundPositive=20,113,10
+    ForegroundVisited=163,20,77
+
+    [General]
+    ColorScheme=Alucard
+    Name=Alucard
+    shadeSortColumn=true
+
+    [KDE]
+    contrast=4
+
+    [WM]
+    activeBackground=236,230,210
+    activeBlend=236,230,210
+    activeForeground=31,31,31
+    inactiveBackground=245,240,222
+    inactiveBlend=245,240,222
+    inactiveForeground=108,102,75
+    EOF
+
+    cat > "$out/share/plasma/look-and-feel/Alucard/metadata.json" << 'EOF'
+    {
+      "KPackageStructure": "Plasma/LookAndFeel",
+      "KPlugin": {
+        "Category": "Plasma Look And Feel",
+        "Description": "Dracula's light palette (Alucard) on Breeze",
+        "EnabledByDefault": true,
+        "Id": "Alucard",
+        "License": "MIT",
+        "Name": "Alucard",
+        "Version": "0.1",
+        "Website": "https://draculatheme.com/alucard"
+      }
+    }
+    EOF
+
+    # Dracula icons (made for dark backgrounds; switch Theme to breeze if small icons are
+    # too pale on cream). Breeze window decoration and Plasma style; the default Plasma
+    # style follows the Alucard color scheme.
+    cat > "$out/share/plasma/look-and-feel/Alucard/contents/defaults" << 'EOF'
+    [kdeglobals][KDE]
+    widgetStyle=Breeze
+
+    [kdeglobals][General]
+    ColorScheme=Alucard
+
+    [kdeglobals][Icons]
+    Theme=Dracula
+
+    [kcminputrc][Mouse]
+    cursorTheme=Dracula-cursors
+
+    [plasmarc][Theme]
+    name=default
+
+    [kwinrc][org.kde.kdecoration2]
+    library=org.kde.breeze
+    theme=Breeze
+    EOF
+  '';
+
   # Official Dracula palette for Kitty (https://draculatheme.com/kitty)
   kittyDraculaDark = ''
     foreground            #f8f8f2
@@ -177,6 +334,7 @@ in
   home.packages = [
     pkgs.dracula-icon-theme
     draculaKdeTheme
+    alucardKdeTheme
   ];
 
   # Kitty native OS light/dark theme auto-switching (follows Plasma's XDG portal color-scheme)
@@ -254,6 +412,7 @@ in
   home.activation.configureKdeTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel true
     run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel Dracula
+    run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel Alucard
     run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file katerc --group "KTextEditor Renderer" --key "Auto Color Theme Selection" false
     run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file katerc --group "KTextEditor Renderer" --key "Color Theme" Dracula
   '';
