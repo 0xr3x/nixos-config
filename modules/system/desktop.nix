@@ -48,6 +48,18 @@
   # OBS Studio (Plasma 6 Wayland uses PipeWire + xdg-desktop-portal-kde natively)
   programs.obs-studio.enable = true;
 
+  # DroidCam client: iPhone/Android as a webcam over Wi-Fi (the client dials out
+  # to the phone on :4747, so no firewall change). Adds v4l2loopback + snd-aloop.
+  programs.droidcam.enable = true;
+  # exclusive_caps=1 so Chromium/Electron apps (Meet, Teams, Zoom web) list the device
+  boot.extraModprobeConfig = ''
+    options v4l2loopback exclusive_caps=1 card_label="DroidCam"
+  '';
+  # usbmuxd: lets `droidcam-cli ios 4747` reach the iPhone over USB (lower
+  # latency than Wi-Fi). The iPhone must also be allowed in USBGuard's local
+  # rules (`usbguard allow-device -p <id>`), which stay out of this repo.
+  services.usbmuxd.enable = true;
+
   # Firefox
   programs.firefox.enable = true;
 
