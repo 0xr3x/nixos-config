@@ -60,6 +60,40 @@
   # rules (`usbguard allow-device -p <id>`), which stay out of this repo.
   services.usbmuxd.enable = true;
 
+  # DroidCam phone mic (`droidcam-cli -a`): the client plays S16LE mono 16 kHz into
+  # snd-aloop's hw:Loopback,0,0, which comes out on hw:Loopback,1,0. Keep
+  # WirePlumber off the loopback card (its default profile grabs hw:Loopback,0,0 and
+  # leaves the client "Device or resource busy"), and expose the far end as a mic.
+  services.pipewire.wireplumber.extraConfig."51-droidcam-loopback" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [ { "device.name" = "alsa_card.platform-snd_aloop.0"; } ];
+        actions.update-props."device.disabled" = true;
+      }
+    ];
+  };
+  services.pipewire.extraConfig.pipewire."51-droidcam-mic" = {
+    "context.objects" = [
+      {
+        factory = "adapter";
+        args = {
+          "factory.name" = "api.alsa.pcm.source";
+          "node.name" = "droidcam-mic";
+          "node.description" = "DroidCam Mic";
+          "media.class" = "Audio/Source";
+          "api.alsa.path" = "hw:Loopback,1,0";
+          "audio.format" = "S16LE";
+          "audio.rate" = 16000;
+          "audio.channels" = 1;
+          "audio.position" = [ "MONO" ];
+          # Don't hold the device while unused, so the client can (re)open it
+          "node.pause-on-idle" = true;
+          "session.suspend-timeout-seconds" = 1;
+        };
+      }
+    ];
+  };
+
   # Firefox
   programs.firefox.enable = true;
 
