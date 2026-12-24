@@ -14,6 +14,11 @@
     "com.wps.Office"
     "io.github.celluloid_player.Celluloid"
     "org.chromium.Chromium"
+    # Video calls / interviews. Both ship devices=all, so they see the DroidCam
+    # virtual camera. Microsoft has no Linux Teams client: teams_for_linux is a
+    # community wrapper around Teams web.
+    "us.zoom.Zoom"
+    "com.github.IsmaelMartinez.teams_for_linux"
   ];
 
   # Persistent browser profile directory for MCP browser automation
