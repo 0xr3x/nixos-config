@@ -309,6 +309,236 @@ let
     mark1_background #cb3a2a
   '';
 
+  # Obsidian theme combining official Dracula (.theme-dark) and Alucard (.theme-light)
+  # so Obsidian follows Plasma's automatic day/night switching when theme = "system".
+  obsidianDraculaTheme = pkgs.runCommand "obsidian-dracula-theme" { } ''
+    mkdir -p "$out"
+
+    cat > "$out/manifest.json" << 'EOF'
+    {
+      "name": "Dracula",
+      "version": "1.0.0",
+      "minAppVersion": "1.0.0",
+      "author": "Dracula / Alucard"
+    }
+    EOF
+
+    cat > "$out/theme.css" << 'EOF'
+    /* Dracula (dark) + Alucard (light) for Obsidian */
+
+    .theme-dark {
+      --accent-h: 265;
+      --accent-s: 89%;
+      --accent-l: 78%;
+
+      --color-red-rgb: 255, 85, 85;
+      --color-red: #ff5555;
+      --color-orange-rgb: 255, 184, 108;
+      --color-orange: #ffb86c;
+      --color-yellow-rgb: 241, 250, 140;
+      --color-yellow: #f1fa8c;
+      --color-green-rgb: 80, 250, 123;
+      --color-green: #50fa7b;
+      --color-cyan-rgb: 139, 233, 253;
+      --color-cyan: #8be9fd;
+      --color-blue-rgb: 139, 233, 253;
+      --color-blue: #8be9fd;
+      --color-purple-rgb: 189, 147, 249;
+      --color-purple: #bd93f9;
+      --color-pink-rgb: 255, 121, 198;
+      --color-pink: #ff79c6;
+
+      --background-primary: #282a36;
+      --background-primary-alt: #21222c;
+      --background-secondary: #21222c;
+      --background-secondary-alt: #191a21;
+      --background-modifier-hover: rgba(68, 71, 90, 0.55);
+      --background-modifier-active-hover: rgba(189, 147, 249, 0.18);
+      --background-modifier-border: #44475a;
+      --background-modifier-border-hover: #6272a4;
+      --background-modifier-border-focus: #bd93f9;
+      --background-modifier-form-field: #21222c;
+      --background-modifier-error: #ff5555;
+      --background-modifier-success: #50fa7b;
+
+      --titlebar-background: #191a21;
+      --titlebar-background-focused: #21222c;
+      --ribbon-background: #191a21;
+      --ribbon-background-collapsed: #282a36;
+
+      --interactive-normal: #44475a;
+      --interactive-hover: #50546b;
+      --interactive-accent: #bd93f9;
+      --interactive-accent-hover: #caa6fa;
+
+      --text-normal: #f8f8f2;
+      --text-muted: #b8bbd1;
+      --text-faint: #6272a4;
+      --text-on-accent: #282a36;
+      --text-accent: #bd93f9;
+      --text-accent-hover: #ff79c6;
+      --text-selection: rgba(68, 71, 90, 0.85);
+      --text-highlight-bg: rgba(241, 250, 140, 0.25);
+
+      --h1-color: #bd93f9;
+      --h2-color: #ff79c6;
+      --h3-color: #8be9fd;
+      --h4-color: #50fa7b;
+      --h5-color: #ffb86c;
+      --h6-color: #f1fa8c;
+
+      --bold-color: #ffb86c;
+      --italic-color: #f1fa8c;
+      --link-color: #8be9fd;
+      --link-color-hover: #a4ffff;
+      --link-external-color: #bd93f9;
+      --link-external-color-hover: #ff79c6;
+      --link-unresolved-color: #ff5555;
+      --blockquote-border-color: #bd93f9;
+      --tag-color: #bd93f9;
+      --tag-background: rgba(189, 147, 249, 0.14);
+      --tag-background-hover: rgba(189, 147, 249, 0.25);
+
+      --code-background: #21222c;
+      --code-normal: #50fa7b;
+      --code-comment: #6272a4;
+      --code-function: #50fa7b;
+      --code-important: #ffb86c;
+      --code-keyword: #ff79c6;
+      --code-operator: #ff79c6;
+      --code-property: #8be9fd;
+      --code-punctuation: #f8f8f2;
+      --code-string: #f1fa8c;
+      --code-tag: #ff79c6;
+      --code-value: #bd93f9;
+    }
+
+    .theme-light {
+      --accent-h: 252;
+      --accent-s: 54%;
+      --accent-l: 54%;
+
+      --color-red-rgb: 203, 58, 42;
+      --color-red: #cb3a2a;
+      --color-orange-rgb: 163, 77, 20;
+      --color-orange: #a34d14;
+      --color-yellow-rgb: 132, 110, 21;
+      --color-yellow: #846e15;
+      --color-green-rgb: 20, 113, 10;
+      --color-green: #14710a;
+      --color-cyan-rgb: 3, 106, 150;
+      --color-cyan: #036a96;
+      --color-blue-rgb: 3, 106, 150;
+      --color-blue: #036a96;
+      --color-purple-rgb: 100, 74, 201;
+      --color-purple: #644ac9;
+      --color-pink-rgb: 163, 20, 77;
+      --color-pink: #a3144d;
+
+      --background-primary: #fffbeb;
+      --background-primary-alt: #f5f0de;
+      --background-secondary: #f5f0de;
+      --background-secondary-alt: #ece6d2;
+      --background-modifier-hover: rgba(207, 207, 222, 0.5);
+      --background-modifier-active-hover: rgba(100, 74, 201, 0.14);
+      --background-modifier-border: #dcd5bc;
+      --background-modifier-border-hover: #b8b099;
+      --background-modifier-border-focus: #644ac9;
+      --background-modifier-form-field: #fffbeb;
+      --background-modifier-error: #cb3a2a;
+      --background-modifier-success: #14710a;
+
+      --titlebar-background: #ece6d2;
+      --titlebar-background-focused: #f5f0de;
+      --ribbon-background: #ece6d2;
+      --ribbon-background-collapsed: #fffbeb;
+
+      --interactive-normal: #ece6d2;
+      --interactive-hover: #dfd8c0;
+      --interactive-accent: #644ac9;
+      --interactive-accent-hover: #7862d0;
+
+      --text-normal: #1f1f1f;
+      --text-muted: #55513d;
+      --text-faint: #6c664b;
+      --text-on-accent: #fffbeb;
+      --text-accent: #644ac9;
+      --text-accent-hover: #a3144d;
+      --text-selection: rgba(207, 207, 222, 0.85);
+      --text-highlight-bg: rgba(132, 110, 21, 0.2);
+
+      --h1-color: #644ac9;
+      --h2-color: #a3144d;
+      --h3-color: #036a96;
+      --h4-color: #14710a;
+      --h5-color: #a34d14;
+      --h6-color: #846e15;
+
+      --bold-color: #a34d14;
+      --italic-color: #a3144d;
+      --link-color: #036a96;
+      --link-color-hover: #047fb4;
+      --link-external-color: #644ac9;
+      --link-external-color-hover: #a3144d;
+      --link-unresolved-color: #cb3a2a;
+      --blockquote-border-color: #644ac9;
+      --tag-color: #644ac9;
+      --tag-background: rgba(100, 74, 201, 0.12);
+      --tag-background-hover: rgba(100, 74, 201, 0.22);
+
+      --code-background: #f5f0de;
+      --code-normal: #14710a;
+      --code-comment: #6c664b;
+      --code-function: #14710a;
+      --code-important: #a34d14;
+      --code-keyword: #a3144d;
+      --code-operator: #a3144d;
+      --code-property: #036a96;
+      --code-punctuation: #1f1f1f;
+      --code-string: #846e15;
+      --code-tag: #a3144d;
+      --code-value: #644ac9;
+    }
+    EOF
+  '';
+
+  configureObsidianTheme = pkgs.writeShellScript "configure-obsidian-theme" ''
+    set -euo pipefail
+    obsidian_cfg="$HOME/.config/obsidian/obsidian.json"
+    [ -s "$obsidian_cfg" ] || exit 0
+    if ! ${pkgs.jq}/bin/jq empty "$obsidian_cfg" 2>/dev/null; then
+      echo "Skipping Obsidian theme setup: $obsidian_cfg is not strict JSON" >&2
+      exit 0
+    fi
+
+    while IFS= read -r vault; do
+      [ -n "$vault" ] && [ -d "$vault" ] || continue
+      obs_dir="$vault/.obsidian"
+      theme_dir="$obs_dir/themes/Dracula"
+      mkdir -p "$theme_dir"
+      install -m 0644 "${obsidianDraculaTheme}/manifest.json" "$theme_dir/manifest.json"
+      install -m 0644 "${obsidianDraculaTheme}/theme.css" "$theme_dir/theme.css"
+
+      appearance="$obs_dir/appearance.json"
+      if [ ! -s "$appearance" ]; then
+        printf '{}\n' > "$appearance"
+      fi
+      if ! ${pkgs.jq}/bin/jq empty "$appearance" 2>/dev/null; then
+        echo "Skipping Obsidian appearance merge: $appearance is not strict JSON" >&2
+        continue
+      fi
+      tmp="$(mktemp "$obs_dir/.appearance.json.XXXXXX")"
+      if ${pkgs.jq}/bin/jq '. + {
+        "theme": "system",
+        "cssTheme": "Dracula"
+      }' "$appearance" > "$tmp"; then
+        mv "$tmp" "$appearance"
+      else
+        rm -f "$tmp"
+      fi
+    done < <(${pkgs.jq}/bin/jq -r '.vaults // {} | .[].path // empty' "$obsidian_cfg")
+  '';
+
   configureVscodeTheme = pkgs.writeShellScript "configure-vscode-theme" ''
     set -euo pipefail
     settings="$HOME/.config/Code/User/settings.json"
@@ -419,5 +649,9 @@ in
 
   home.activation.configureVscodeTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${configureVscodeTheme}
+  '';
+
+  home.activation.configureObsidianTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${configureObsidianTheme}
   '';
 }
