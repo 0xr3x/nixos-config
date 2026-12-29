@@ -10,9 +10,25 @@ result-*
 # Nix build outputs
 .direnv/
 
-# Environment / secrets
+# Environment / secrets / private keys
 .env
 .env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.age
+*.secret
+*.secrets
+*.credentials
+*.token
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*usbguard*rules*.conf
+*.local.nix
 
 # Claude Code: shared project config is committed, personal overrides are not
 .claude/settings.local.json
