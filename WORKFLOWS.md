@@ -177,7 +177,9 @@ devenv shell --3000        # Full dev environment
 **For untrusted code review:**
 ```bash
 cd ~/Documents/review
-devenv shell --bg          # Container without network ports
+devenv shell --bg          # Container without network ports; auto-disables SSH agent forwarding
+# Or explicitly disable SSH agent forwarding in any session:
+devenv shell --no-ssh-agent
 ```
 
 ---
@@ -187,7 +189,7 @@ devenv shell --bg          # Container without network ports
 - **Per-project filesystem scope**: Containers only mount the current project directory (`~/workspace`), limiting blast radius from project dependencies or AI coding tools.
 - **Opt-in ports**: No host ports are published unless explicitly passed (`--3000`, `--neo4j`, etc.).
 - **Rootless runtime**: Containers run via rootless Podman (`docker` compatibility socket).
-- **SSH agent forwarding**: Private keys stay in 1Password rather than being copied into containers. Note that forwarding `SSH_AUTH_SOCK` still allows processes inside the container to request signatures/auth—rely on 1Password approval prompts and avoid forwarding the agent into untrusted code.
+- **SSH agent forwarding**: Private keys stay in 1Password rather than being copied into containers. `devenv shell --bg` automatically disables `SSH_AUTH_SOCK` forwarding for untrusted code review, and `--no-ssh-agent` / `--ssh-agent` can explicitly disable or re-enable forwarding on any session. When forwarding is enabled, processes inside the container can still request signatures/auth—rely on 1Password approval prompts.
 
 ---
 

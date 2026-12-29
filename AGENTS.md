@@ -38,14 +38,15 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 
 This separation matters: system modules use `{ config, pkgs, ... }` and configure services/boot/networking. Home modules configure user programs and dotfiles.
 
-**Security model** (central design concern):
-- `nftables` deny-by-default firewall (`forward` drops by default); USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
-- WPS Office sandboxed as a Flatpak with no network and restricted filesystem overrides (`modules/home/flatpak.nix`)
+**Security model** (central design concern; see `SECURITY.md`):
+- `nftables` deny-by-default firewall (`forward` drops by default, global LocalSend port `53317` closed, Avahi mDNS disabled); USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
+- Hardened Flatpak sandboxes: WPS Office with `!network` and restricted filesystem overrides, plus tightened filesystem sandboxes for Zoom, Teams (`teams_for_linux`), Nuclear, and Surfshark (`modules/home/flatpak.nix`)
 - Rootless Podman (`docker`-compat, `systemd.user.sockets.podman`, no rootful `podman`/`docker` group) (`virtualisation.nix`)
-- 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`)
-- Strict `umask 077`, kernel/network hardening sysctls, `security.sudo.execWheelOnly`, VT-d IOMMU (`security.nix`, `configuration.nix`)
-- DNS-over-TLS, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
-- `nix.settings.trusted-users` restricted to `[ "root" ]` (`configuration.nix`)
+- 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`); `.claude/settings.json` enforces a narrowed read-only allowlist and 28 sensitive paths denied across `Read`, `Grep`, and `Glob`
+- `security.sudo-rs` (`execWheelOnly`, `wheelNeedsPassword`), `boot.loader.systemd-boot.editor = false`, locked root password, strict `umask 077`, kernel/network hardening sysctls & module blacklists, VT-d IOMMU, and NixOS security `assertions` (`security.nix`, `configuration.nix`)
+- Strict `DNSOverTLS = "yes"`, opt-in `captive-portal-dns` helper, dynamic hotspot `ip_forward`, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
+- `nix.settings.trusted-users = [ "root" ]` and `nix.settings.allowed-users = [ "@wheel" ]` (`configuration.nix`)
+- Nightly encrypted `restic` backups via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening (`backup.nix`)
 
 **Development environments**: Two container approaches coexist:
 - `devenv` command (in `modules/home/devenv.nix`) — wraps a Makefile-based tool cloned from the `github:0xr3x/devc` repo (personal fork). Per-project containers with opt-in port exposure. Note: the *repo* is named `devc`, distinct from the `devc` *command* below.

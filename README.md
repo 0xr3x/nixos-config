@@ -12,8 +12,8 @@ Built as a reproducible, security-first engineering workstation where every syst
 - **Desktop**: KDE Plasma 6 (Wayland) + Kitty with declarative Dracula/Alucard automatic day/night theming
 - **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
 - **Power**: Intel `thermald`, TLP Alder Lake profile, `zramSwap`, and encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: `nftables` deny-by-default firewall, USBGuard (local rules), sandboxed WPS Office Flatpak (`!network`), rootless Podman, 1Password SSH agent + signed commits, `umask 077`, kernel/network hardening sysctls, VT-d IOMMU, DNS-over-TLS, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
-- **Backups**: Nightly encrypted, deduplicated `restic` snapshots to NAS over sealed SMB 3.1.1
+- **Hardening**: `nftables` deny-by-default firewall (LocalSend port closed, Avahi disabled), USBGuard (local rules), `sudo-rs`, `systemd-boot.editor = false`, strict `DNSOverTLS`, hardened Flatpaks (WPS `!network`, Zoom, Teams, Nuclear, Surfshark), rootless Podman, 1Password SSH agent + signed commits, `umask 077`, kernel/network hardening sysctls & NixOS security assertions, VT-d IOMMU, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
+- **Backups**: Nightly encrypted, deduplicated `restic` snapshots via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening
 
 ## Structure
 
@@ -34,12 +34,12 @@ CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ note
 
 modules/
 ├── system/
-│   ├── backup.nix          # Sealed SMB 3.1.1 NAS automount & nightly encrypted restic backups
+│   ├── backup.nix          # Nightly encrypted restic backups via root-only repositoryFile
 │   ├── desktop.nix         # KDE Plasma 6, Flatpak, fonts, Wayland env
 │   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
-│   ├── networking.nix      # NetworkManager, systemd-resolved (DoT), MAC randomization
+│   ├── networking.nix      # NetworkManager, systemd-resolved (strict DoT), MAC randomization
 │   ├── power.nix           # TLP, thermald, zramSwap, hibernation swap file
-│   ├── security.nix        # Firewall, USBGuard, 1Password, umask, kernel hardening
+│   ├── security.nix        # Firewall, USBGuard, sudo-rs, 1Password, umask, kernel hardening, assertions
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
     ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb
@@ -63,7 +63,7 @@ docs/
 ## Quick Start
 
 > [!NOTE]
-> This is a **personal reference configuration**, not a drop-in template. Before applying it to another machine, update machine- and identity-specific settings—including the LUKS device UUID (`configuration.nix` / `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and provision out-of-repo files locally (`/var/lib/secrets/` for NAS/restic credentials and `/var/lib/usbguard/rules.conf` for USBGuard policies).
+> This is a **personal reference configuration**, not a drop-in template. Before applying it to another machine, update machine- and identity-specific settings—including the LUKS device UUID (`configuration.nix` / `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and provision out-of-repo files locally (`/var/lib/secrets/restic-thinkpad-repo`, `/var/lib/secrets/restic-thinkpad-password`, and `/var/lib/usbguard/rules.conf`).
 
 ```bash
 # Clone
