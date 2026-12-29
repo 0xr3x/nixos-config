@@ -7,8 +7,7 @@
     ./modules/home/theme.nix
     ./modules/home/shell.nix
     ./modules/home/git.nix
-    ./modules/home/devenv.nix
-    ./modules/home/claude-devcontainer.nix
+    ./modules/home/sandbox.nix
     ./modules/home/dbt.nix
     ./modules/home/flatpak.nix
     ./modules/home/claude-desktop.nix
