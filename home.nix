@@ -66,6 +66,7 @@
     # pkgs-stable: unstable foundry 1.8.6 fails to build (aws-lc-sys wants a system AWS-LC) and isn't cached
     pkgs-stable.foundry
     gh       # GitHub CLI
+    gitleaks # Local secret & IP leak scanner (.githooks/ + .gitleaks.toml)
     # lazygit is enabled in modules/home/theme.nix
     docker-compose
     mongodb-compass # MongoDB GUI
