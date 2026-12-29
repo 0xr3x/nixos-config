@@ -21,8 +21,8 @@ jobs:
 
       - name: Lint Nix files (statix & deadnix)
         run: |
-          nix run nixpkgs#statix -- check .
-          nix run nixpkgs#deadnix -- --fail --exclude hardware-configuration.nix .
+          nix run --inputs-from . nixpkgs#statix -- check .
+          nix run --inputs-from . nixpkgs#deadnix -- --fail --exclude hardware-configuration.nix .
 
       - name: Lint shell scripts (shellcheck)
-        run: nix run nixpkgs#shellcheck -- bump-versions.sh
+        run: nix run --inputs-from . nixpkgs#shellcheck -- bump-versions.sh

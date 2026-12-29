@@ -2,6 +2,7 @@
 
 let
   devEnvRepo = "${config.home.homeDirectory}/dev-env";
+  dotenvxVersion = "2.38.2";
 
   devenvScript = pkgs.writeShellApplication {
     name = "devenv";
@@ -13,8 +14,31 @@ let
         exit 1
       fi
 
-      # Ensure SSH agent env for container forwarding (some IDE terminals may not inherit sessionVariables)
-      if [ -z "''${SSH_AUTH_SOCK:-}" ] || [ ! -S "''${SSH_AUTH_SOCK:-}" ]; then
+      ssh_agent_mode="auto"
+      is_bg=0
+      args=()
+      for arg in "$@"; do
+        case "$arg" in
+          --no-ssh-agent)
+            ssh_agent_mode="off"
+            ;;
+          --ssh-agent)
+            ssh_agent_mode="on"
+            ;;
+          --bg)
+            is_bg=1
+            args+=("$arg")
+            ;;
+          *)
+            args+=("$arg")
+            ;;
+        esac
+      done
+
+      if [ "$ssh_agent_mode" = "off" ] || { [ "$ssh_agent_mode" = "auto" ] && [ "$is_bg" -eq 1 ]; }; then
+        unset SSH_AUTH_SOCK
+      elif [ -z "''${SSH_AUTH_SOCK:-}" ] || [ ! -S "''${SSH_AUTH_SOCK:-}" ]; then
+        # Ensure SSH agent env for container forwarding (some IDE terminals may not inherit sessionVariables)
         for sock in "$HOME/.1password/agent.sock" "$HOME/.1Password/agent.sock" "$HOME/.config/1Password/agent.sock"; do
           if [ -S "$sock" ]; then
             export SSH_AUTH_SOCK="$sock"
@@ -23,12 +47,13 @@ let
         done
       fi
 
-      exec make -f "${devEnvRepo}/Makefile" -- "$@"
+      exec make -f "${devEnvRepo}/Makefile" -- "''${args[@]}"
     '';
   };
 
   devenvAddKeyScript = pkgs.writeShellApplication {
     name = "devenv-add-key";
+    runtimeInputs = [ pkgs.python3 ];
     text = ''
       repo_path="${devEnvRepo}"
       dotenvx_bin="$HOME/.local/node_modules/.bin/dotenvx"
@@ -42,6 +67,11 @@ let
 
       if [ ! -f .env ]; then
         echo "Error: .env file not found. Run 'setup-devenv' first." >&2
+        exit 1
+      fi
+
+      if [ ! -x "$dotenvx_bin" ]; then
+        echo "Error: dotenvx not found at $dotenvx_bin. Run 'setup-devenv' first." >&2
         exit 1
       fi
 
@@ -70,27 +100,73 @@ let
       read -rsp "Enter Claude Code OAuth token (or press Enter to skip): " claude_token
       echo ""
 
-      updated=0
+      if [ -z "$openrouter_key" ] && [ -z "$claude_token" ]; then
+        echo "No keys provided. Skipped."
+        exit 0
+      fi
+
+      umask 077
+      tmp_dir="$(mktemp -d "$repo_path/.env.tmp.XXXXXX")"
+      trap 'rm -rf "''${tmp_dir:-}"; unset openrouter_key claude_token' EXIT
+
+      cp .env "$tmp_dir/.env"
+      if [ -f .env.keys ]; then
+        cp .env.keys "$tmp_dir/.env.keys"
+      fi
+
+      update_key() {
+        local key="$1"
+        python3 -c '
+      import pathlib, sys
+      path = pathlib.Path(sys.argv[1])
+      key = sys.argv[2]
+      val = sys.stdin.read()
+      sq = chr(39)
+      if sq not in val and "\n" not in val:
+          new_line = f"{key}={sq}{val}{sq}"
+      else:
+          escaped = val.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n")
+          new_line = f"{key}=\"{escaped}\""
+      lines = path.read_text(encoding="utf-8").splitlines()
+      for i, line in enumerate(lines):
+          if line.startswith(f"{key}="):
+              lines[i] = new_line
+              break
+      else:
+          lines.append(new_line)
+      path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+      ' "$tmp_dir/.env" "$key"
+      }
+
+      updated_openrouter=0
+      updated_claude=0
       if [ -n "$openrouter_key" ]; then
-        "$dotenvx_bin" set OPENROUTER_API_KEY "$openrouter_key"
-        echo "✓ Updated OPENROUTER_API_KEY"
-        updated=1
+        printf '%s' "$openrouter_key" | update_key OPENROUTER_API_KEY
+        updated_openrouter=1
       fi
 
       if [ -n "$claude_token" ]; then
-        "$dotenvx_bin" set CLAUDE_CODE_OAUTH_TOKEN "$claude_token"
-        echo "✓ Updated CLAUDE_CODE_OAUTH_TOKEN"
-        updated=1
+        printf '%s' "$claude_token" | update_key CLAUDE_CODE_OAUTH_TOKEN
+        updated_claude=1
       fi
 
       unset openrouter_key claude_token
 
-      if [ "$updated" -eq 1 ]; then
-        echo ""
-        echo "Keep .env.keys safe (never commit .env.keys to git)."
-      else
-        echo "No keys provided. Skipped."
+      (cd "$tmp_dir" && "$dotenvx_bin" encrypt >/dev/null)
+      if [ -f "$tmp_dir/.env.keys" ] && [ ! -f "$repo_path/.env.keys" ]; then
+        mv -f "$tmp_dir/.env.keys" "$repo_path/.env.keys"
       fi
+      mv -f "$tmp_dir/.env" "$repo_path/.env"
+
+      if [ "$updated_openrouter" -eq 1 ]; then
+        echo "✓ Updated OPENROUTER_API_KEY"
+      fi
+      if [ "$updated_claude" -eq 1 ]; then
+        echo "✓ Updated CLAUDE_CODE_OAUTH_TOKEN"
+      fi
+
+      echo ""
+      echo "Keep .env.keys safe (never commit .env.keys to git)."
     '';
   };
 
@@ -144,8 +220,8 @@ EOF
       fi
 
       if ! command -v dotenvx >/dev/null 2>&1 && [ ! -x "$dotenvx_bin" ]; then
-        echo "Installing dotenvx to ~/.local..."
-        npm install --prefix "$HOME/.local" @dotenvx/dotenvx
+        echo "Installing @dotenvx/dotenvx@${dotenvxVersion} to ~/.local..."
+        npm install --ignore-scripts --prefix "$HOME/.local" "@dotenvx/dotenvx@${dotenvxVersion}"
       fi
 
       if [ ! -f .env.keys ]; then
