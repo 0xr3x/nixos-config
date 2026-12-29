@@ -53,7 +53,7 @@ setup-devenv
 # - Clone dev-env repo to ~/dev-env
 # - Check prerequisites (docker, npm, gh)
 # - Create and encrypt .env file
-# - Install dotenvx globally
+# - Install dotenvx to ~/.local
 ```
 
 ### Add API Keys (Optional)
@@ -237,4 +237,4 @@ docker system prune -a --volumes
 ## Documentation
 
 - **dev-env setup**: `docs/dev-env-setup.md`
-- **System config**: `/home/rex/nixos-config/`
+- **System config**: `~/nixos-config/`

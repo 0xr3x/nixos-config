@@ -2,13 +2,18 @@
 
 Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-linux`).
 
+## Design Philosophy
+
+Built as a reproducible, security-first engineering workstation where every system layer—kernel hardening, firewalling, encrypted backups, desktop theming, and containerized dev tooling—is declared in version-controlled Nix modules. Day-to-day maintenance runs through a human-gated AI-assisted workflow with static CI checks, signed commits, and strict least-privilege boundaries. See [SECURITY.md](SECURITY.md) for the full threat model, deliberate trade-offs, and runtime verification checks.
+
 ## System
 
 - **OS**: NixOS (`nixos-unstable` + `nixos-26.11` fallback) with Flakes and Home Manager
-- **Desktop**: KDE Plasma 6 (Wayland) + Kitty
+- **Desktop**: KDE Plasma 6 (Wayland) + Kitty with declarative Dracula/Alucard automatic day/night theming
 - **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
 - **Power**: Intel `thermald`, TLP Alder Lake profile, `zramSwap`, and encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: `nftables` deny-by-default firewall, USBGuard (local rules), sandboxed WPS Office Flatpak (`!network`), rootless Podman, 1Password SSH agent + signed commits, `umask 077`, kernel/network hardening sysctls, VT-d IOMMU, DNS-over-TLS, LLMNR disabled, MAC randomization
+- **Hardening**: `nftables` deny-by-default firewall, USBGuard (local rules), sandboxed WPS Office Flatpak (`!network`), rootless Podman, 1Password SSH agent + signed commits, `umask 077`, kernel/network hardening sysctls, VT-d IOMMU, DNS-over-TLS, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
+- **Backups**: Nightly encrypted, deduplicated `restic` snapshots to NAS over sealed SMB 3.1.1
 
 ## Structure
 
@@ -17,14 +22,19 @@ flake.nix                   # Flake inputs and ThinkPad system definition
 configuration.nix           # Core NixOS settings
 home.nix                    # Home Manager packages and desktop entries
 hardware-configuration.nix  # Machine hardware config (tracked for flake eval)
+statix.toml                 # Statix linter configuration
 bump-versions.sh            # Update vendor .deb packages and audit personal flake forks
+SECURITY.md                 # Threat model, controls, trade-offs, and verification guide
 AGENTS.md                   # Shared instructions for AI coding agents
 CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ notes)
 .claude/                    # Claude Code read-only allowlist, credential denies, /rebuild command
-.github/workflows/check.yml # CI running `nix flake check --no-build`
+.github/
+├── dependabot.yml          # Weekly GitHub Actions dependency updates
+└── workflows/check.yml     # CI running `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`
 
 modules/
 ├── system/
+│   ├── backup.nix          # Sealed SMB 3.1.1 NAS automount & nightly encrypted restic backups
 │   ├── desktop.nix         # KDE Plasma 6, Flatpak, fonts, Wayland env
 │   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
 │   ├── networking.nix      # NetworkManager, systemd-resolved (DoT), MAC randomization
@@ -39,8 +49,10 @@ modules/
     ├── flatpak.nix         # All Flatpak apps, Brave flags, and sandbox overrides
     ├── git.nix             # Git settings and 1Password SSH signing
     ├── rstudio.nix         # RStudio repackaged from Posit's .deb
+    ├── security.nix        # KDE Klipper clipboard hardening (no disk persistence)
     ├── shell.nix           # Bash, Starship, atuin, fzf, direnv, zoxide
-    └── terminal.nix        # Kitty configuration
+    ├── terminal.nix        # Kitty configuration
+    └── theme.nix           # Declarative Dracula/Alucard day/night theming across KDE, Kitty, CLI, VS Code
 
 WORKFLOWS.md                # Containerized development workflows
 docs/
@@ -50,9 +62,12 @@ docs/
 
 ## Quick Start
 
+> [!NOTE]
+> This is a **personal reference configuration**, not a drop-in template. Before applying it to another machine, update machine- and identity-specific settings—including the LUKS device UUID (`configuration.nix` / `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and provision out-of-repo files locally (`/var/lib/secrets/` for NAS/restic credentials and `/var/lib/usbguard/rules.conf` for USBGuard policies).
+
 ```bash
 # Clone
-git clone git@github.com:0xr3x/nixos-config.git ~/nixos-config
+git clone https://github.com/0xr3x/nixos-config.git ~/nixos-config
 
 # On a different machine, regenerate hardware-configuration.nix and update hostname/user
 nixos-generate-config --show-hardware-config > ~/nixos-config/hardware-configuration.nix

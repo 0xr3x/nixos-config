@@ -29,7 +29,7 @@ setup-devenv
 #   - Clone dev-env repo to ~/dev-env
 #   - Check prerequisites (docker, npm, gh)
 #   - Create and encrypt .env file
-#   - Install dotenvx globally
+#   - Install dotenvx to ~/.local
 ```
 
 ## Usage
@@ -119,7 +119,7 @@ devenv-add-key
 ```
 
 This will:
-1. Prompt you for OpenRouter and Anthropic API keys
+1. Prompt you for OpenRouter API key and Claude Code OAuth token
 2. Update the `.env` file
 3. Re-encrypt it with dotenvx
 
