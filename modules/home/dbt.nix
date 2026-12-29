@@ -1,10 +1,56 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
+let
+  source = (builtins.fromJSON (builtins.readFile ../../packages/sources.json)).dbt;
+
+  # dbt Fusion (Rust CLI with built-in `dbt lsp`) — not in nixpkgs.
+  # Run `./bump-versions.sh` to check and bump `packages/sources.json`.
+  dbt = pkgs.stdenv.mkDerivation {
+    pname = "dbt";
+    inherit (source) version;
+
+    src = pkgs.fetchurl {
+      inherit (source) url hash;
+    };
+
+    # The tarball expands to a single binary at its root, not into a subdirectory.
+    sourceRoot = ".";
+
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+
+    # The binary's only non-glibc NEEDED entry is libgcc_s.
+    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+
+    dontConfigure = true;
+    dontBuild = true;
+
+    installPhase = ''
+      runHook preInstall
+
+      bin=$(find . -type f -perm -u+x -print -quit)
+      if [ -z "$bin" ]; then
+        echo "dbt: no executable found in tarball" >&2
+        exit 1
+      fi
+      install -Dm755 "$bin" "$out/bin/dbt"
+
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "dbt Fusion CLI (includes built-in `dbt lsp`)";
+      homepage = "https://docs.getdbt.com/docs/fusion/about-fusion";
+      license = lib.licenses.unfree;
+      sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
+      platforms = [ "x86_64-linux" ];
+      mainProgram = "dbt";
+    };
+  };
+in
 {
-  # dbt Fusion (CLI + LSP) from the dbt-fusion overlay (flake.nix), plus project scaffolding helpers.
+  # dbt Fusion CLI (includes built-in `dbt lsp`) plus project scaffolding helpers.
   home.packages = [
-    pkgs.dbt
-    pkgs.dbt-lsp
+    dbt
 
     (pkgs.writeShellApplication {
       name = "dbt-new";
@@ -37,7 +83,7 @@ profile: "$project_name"
 model-paths: ["models"]
 analysis-paths: ["analysis"]
 test-paths: ["tests"]
-data-paths: ["data"]
+seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 target-path: "target"

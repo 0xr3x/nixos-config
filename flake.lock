@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "dbt-fusion": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797786867,
-        "narHash": "sha256-3tH6tYlP6jaMpgwIh0cB+LakDMA4o/hDy3oE5WhgFQQ=",
-        "owner": "0xr3x",
-        "repo": "dbt-fusion-nix",
-        "rev": "ac155cfdf0391fad7aadd33dd7fe9c43d34f737d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "0xr3x",
-        "repo": "dbt-fusion-nix",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -90,56 +70,10 @@
     },
     "root": {
       "inputs": {
-        "dbt-fusion": "dbt-fusion",
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-stable": "nixpkgs-stable",
-        "sidra": "sidra",
-        "zen-browser": "zen-browser"
-      }
-    },
-    "sidra": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797329227,
-        "narHash": "sha256-FEPYxrgbBBbgQ5+vJBYYaAYQYSJ6qkVro1/QbDr9LSY=",
-        "owner": "0xr3x",
-        "repo": "sidra",
-        "rev": "6dca7c5ed711754f7aac2dd8d3dfe84021eb61e6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "0xr3x",
-        "repo": "sidra",
-        "type": "github"
-      }
-    },
-    "zen-browser": {
-      "inputs": {
-        "home-manager": [
-          "home-manager"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797731597,
-        "narHash": "sha256-Y8I+0CK30+qMQf6cTrmoZf6ibBicKwTOfHiwmMUbx1k=",
-        "owner": "0xr3x",
-        "repo": "zen-browser-flake",
-        "rev": "7f20ff3dfab3ff8ef4099cb401e565aba728c790",
-        "type": "github"
-      },
-      "original": {
-        "owner": "0xr3x",
-        "repo": "zen-browser-flake",
-        "type": "github"
+        "nixpkgs-stable": "nixpkgs-stable"
       }
     }
   },

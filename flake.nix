@@ -12,29 +12,9 @@
 
     # Declarative Flatpak apps. Pinned to the reviewed v0.8.0 commit; review the diff before moving it.
     nix-flatpak.url = "github:gmodena/nix-flatpak/7c7c1739cf476c2f85642f441f967cd91f479d2c";
-
-    zen-browser = {
-      url = "github:0xr3x/zen-browser-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
-    sidra = {
-      url = "github:0xr3x/sidra";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # dbt Fusion (Rust CLI + LSP) — not in nixpkgs; personal fork of
-    # rfaulhaber/dbt-fusion-nix, kept up to date via its own upstream nightly
-    # hash-update action. Applied as an overlay (not referenced directly) so
-    # its unfree-licensed package picks up our own allowUnfree config below.
-    dbt-fusion = {
-      url = "github:0xr3x/dbt-fusion-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { nixpkgs, nixpkgs-stable, home-manager, dbt-fusion, ... }@inputs:
+  outputs = { nixpkgs, nixpkgs-stable, home-manager, ... }@inputs:
   let
     system = "x86_64-linux";
     pkgs-stable = import nixpkgs-stable {
@@ -62,7 +42,6 @@
         # Global config
         {
           nixpkgs.config.allowUnfree = true;
-          nixpkgs.overlays = [ dbt-fusion.overlays.default ];
         }
       ];
     };

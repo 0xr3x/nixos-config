@@ -1,16 +1,17 @@
 { pkgs, lib, ... }:
 
 let
+  source = (builtins.fromJSON (builtins.readFile ../../packages/sources.json)).claude-desktop;
+
   # Claude Desktop (Linux beta) is only published as a .deb from Anthropic's apt repo
   # (https://code.claude.com/docs/en/desktop-linux), so it is repackaged here instead of installed with apt.
-  # It does not self-update: run `./bump-versions.sh` to check and bump `version` + `hash`.
-  claude-desktop = pkgs.stdenv.mkDerivation rec {
+  # It does not self-update: run `./bump-versions.sh` to check and bump `packages/sources.json`.
+  claude-desktop = pkgs.stdenv.mkDerivation {
     pname = "claude-desktop";
-    version = "19.39161.4";
+    inherit (source) version;
 
     src = pkgs.fetchurl {
-      url = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_${version}_amd64.deb";
-      hash = "sha256-3dYcEzza+8ewJabvAw7+ccL8mft4urOU80bbqKSmhqU=";
+      inherit (source) url hash;
     };
 
     nativeBuildInputs = with pkgs; [
