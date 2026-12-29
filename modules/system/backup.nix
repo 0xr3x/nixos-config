@@ -1,39 +1,29 @@
-{ pkgs, ... }:
+{ ... }:
 
 let
-  nasMount = "/mnt/nas/shared";
-
-  # Root-only files created by hand, kept out of this public repo and the world-readable Nix store.
-  nasCredentials = "/var/lib/secrets/nas-smb-credentials"; # username=... / password=... lines
-  resticPassword = "/var/lib/secrets/restic-thinkpad-password";
+  # Root-only files provisioned manually on the host (chmod 0600, owned by root:root),
+  # kept out of this public repo and the world-readable /nix/store.
+  #
+  # Why no LAN SMB mount here:
+  # - Hardcoding an RFC1918 NAS IP exposes internal LAN topology in git and /nix/store.
+  # - An automounted SMB share leaks NTLMv2 challenge/response hashes if a host on
+  #   untrusted Wi-Fi claims the same private IP (SMB relay / offline cracking).
+  # - Mounting the backup destination with uid=1000 lets any compromised user process
+  #   delete or encrypt backups (ransomware blast radius).
+  #
+  # Instead, restic connects directly as root to a target stored in resticRepoFile, e.g.:
+  #   sftp:backup@nas.tailnet.ts.net:/backups/thinkpad-restic   (with pinned SSH host key in /root/.ssh/known_hosts)
+  #   rest:https://backup-user:token@nas.wg.internal:8000/thinkpad   (rest-server --append-only over WireGuard/Tailscale)
+  resticRepoFile = "/var/lib/secrets/restic-thinkpad-repo";
+  resticPasswordFile = "/var/lib/secrets/restic-thinkpad-password";
 in
 {
-  # NAS share: encrypted SMB3, mounted on first access and dropped again when idle
-  fileSystems.${nasMount} = {
-    device = "//192.168.40.127/shared";
-    fsType = "cifs";
-    options = [
-      "credentials=${nasCredentials}"
-      "vers=3.1.1"
-      "seal"
-      "uid=1000" # rex
-      "gid=100" # users
-      "file_mode=0600"
-      "dir_mode=0700"
-      "noauto"
-      "_netdev"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=600"
-      "x-systemd.mount-timeout=10s"
-    ];
-  };
-
   # Nightly encrypted, deduplicated backup of the home folder. Runs as root, so it can also read
   # files owned by container UIDs. Use the `restic-thinkpad` wrapper to list snapshots and restore.
   services.restic.backups.thinkpad = {
     paths = [ "/home/rex" ];
-    repository = "${nasMount}/backups/thinkpad-restic";
-    passwordFile = resticPassword;
+    repositoryFile = resticRepoFile;
+    passwordFile = resticPasswordFile;
     initialize = true;
 
     exclude = [
@@ -63,25 +53,23 @@ in
       "--keep-weekly 5"
       "--keep-monthly 12"
     ];
-
-    # Second guard after RequiresMountsFor: refuse to write to a plain local folder
-    backupPrepareCommand = ''
-      if ! ${pkgs.util-linux}/bin/findmnt --types cifs --mountpoint ${nasMount} > /dev/null; then
-        echo "NAS is not mounted at ${nasMount}, skipping backup" >&2
-        exit 1
-      fi
-    '';
   };
 
-  # Require the real CIFS .mount unit explicitly: RequiresMountsFor only waits for the
-  # .automount unit, so when idle findmnt --types cifs would fail before anything triggers
-  # the mount. Away from home the mount times out in 10s and the backup never starts.
+  # Stay cleanly inert until both root-only secret files are provisioned on the host,
+  # and restrict service privileges/resources beyond the default restic unit.
   systemd.services.restic-backups-thinkpad = {
-    requires = [ "mnt-nas-shared.mount" ];
-    after = [ "mnt-nas-shared.mount" ];
+    unitConfig.ConditionPathExists = [
+      resticRepoFile
+      resticPasswordFile
+    ];
     serviceConfig = {
       Nice = 19;
       IOSchedulingClass = "idle";
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
     };
   };
 }
