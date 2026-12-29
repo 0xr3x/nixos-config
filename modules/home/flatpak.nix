@@ -5,6 +5,14 @@
   imports = [ inputs.nix-flatpak.homeManagerModules.nix-flatpak ];
 
   services.flatpak.update.auto.enable = true;
+  # Enforce Nix as authoritative over Flatpak overrides so stale or manual
+  # (e.g. Flatseal) overrides cannot silently weaken hardened sandboxes.
+  services.flatpak.overrides.writeMode = "replace";
+  services.flatpak.overrides.pruneUnmanagedOverrides = true;
+  # Prune old Flatpak runtimes automatically after weekly updates.
+  services.flatpak.uninstallUnused = true;
+  # Back off exponentially on failure to avoid infinite 60s retry wakeups when offline.
+  services.flatpak.restartOnFailure.exponentialBackoff.enable = true;
 
   services.flatpak.packages = [
     "com.brave.Browser"

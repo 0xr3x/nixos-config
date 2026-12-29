@@ -10,8 +10,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Declarative Flatpak apps. Pinned to the reviewed v0.8.0 commit; review the diff before moving it.
-    nix-flatpak.url = "github:gmodena/nix-flatpak/7c7c1739cf476c2f85642f441f967cd91f479d2c";
+    # Declarative Flatpak apps. Pinned to reviewed upstream main (v0.8.0 + PRs #220, #223); review the diff before moving it.
+    nix-flatpak.url = "github:gmodena/nix-flatpak/02656785ab214fa1c9655f1beaaf0269eeeec2ca";
 
     zen-browser = {
       url = "github:0xr3x/zen-browser-flake";
