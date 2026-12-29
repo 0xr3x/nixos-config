@@ -1,0 +1,121 @@
+name: Weekly Flake & Package Updates
+
+on:
+  schedule:
+    # Run every Monday at 08:00 UTC
+    - cron: '0 8 * * 1'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: weekly-updates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update flake & vendor packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544 # main
+
+      - name: Update flake inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          nl=$'\n'
+          export NIX_CONFIG="${NIX_CONFIG:+${NIX_CONFIG}${nl}}access-tokens = github.com=${GITHUB_TOKEN}"
+          nix flake update
+
+      - name: Update vendor packages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if grep -q -- '--non-interactive' bump-versions.sh; then
+            ./bump-versions.sh --non-interactive | tee /tmp/bump-summary.txt
+          else
+            ./bump-versions.sh --packages-only | tee /tmp/bump-summary.txt
+          fi
+
+      - name: Validate flake and linters
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          nl=$'\n'
+          export NIX_CONFIG="${NIX_CONFIG:+${NIX_CONFIG}${nl}}access-tokens = github.com=${GITHUB_TOKEN}"
+          nix flake check --no-build
+          nix run --inputs-from . nixpkgs#statix -- check .
+          nix run --inputs-from . nixpkgs#deadnix -- --fail --exclude hardware-configuration.nix .
+          nix run --inputs-from . nixpkgs#shellcheck -- bump-versions.sh
+
+      - name: Generate PR summary
+        id: summary
+        run: |
+          set -euo pipefail
+          diff_stat="$(git diff --stat)"
+          if [[ -z "$diff_stat" ]]; then
+            diff_stat="(no changes)"
+          fi
+          if [[ -s /tmp/bump-summary.txt ]]; then
+            bump_summary="$(cat /tmp/bump-summary.txt)"
+          else
+            bump_summary="(no output)"
+          fi
+          delim="EOF_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          {
+            printf 'body<<%s\n' "$delim"
+            cat <<'EOF'
+          Automated weekly update of Nix flake inputs (`flake.lock`) and vendor-repackaged software versions/hashes.
+
+          ### Diff summary
+          ```text
+          EOF
+            printf '%s\n' "$diff_stat"
+            cat <<'EOF'
+          ```
+
+          ### Vendor package updates (`bump-versions.sh`)
+          ```text
+          EOF
+            printf '%s\n' "$bump_summary"
+            cat <<'EOF'
+          ```
+
+          ### Pre-PR validation passed
+          - `nix flake check --no-build`
+          - `statix check .`
+          - `deadnix --fail --exclude hardware-configuration.nix .`
+          - `shellcheck bump-versions.sh`
+
+          > **Review & merge notes:**
+          > - Because this PR is opened with `GITHUB_TOKEN`, GitHub Actions does not automatically trigger downstream `pull_request` workflows (such as `check.yml`). You can close and reopen the PR to trigger `check.yml`, though the same checks already passed in this workflow run.
+          > - Because `main` requires signed commits, review the diff and either **squash-merge** via the GitHub UI (which produces a GitHub-signed commit) or pull and re-sign locally before merging.
+          EOF
+            printf '%s\n' "$delim"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or update weekly update PR
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/weekly-updates
+          delete-branch: true
+          commit-message: "chore(deps): weekly flake and vendor package updates"
+          title: "chore(deps): weekly flake and vendor package updates"
+          body: ${{ steps.summary.outputs.body }}
+          signoff: false
