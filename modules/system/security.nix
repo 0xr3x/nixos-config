@@ -1,4 +1,4 @@
-{ ... }:
+{ config, lib, pkgs, ... }:
 
 {
   # Firewall: strictly deny-by-default on all interfaces (safe on untrusted public Wi-Fi).
@@ -29,8 +29,21 @@
     polkitPolicyOwners = [ "rex" ];
   };
 
-  # Restrict SUID sudo execution to wheel members only
-  security.sudo.execWheelOnly = true;
+  # Memory-safe Rust sudo implementation (shares /etc/pam.d/sudo with hardware.nix's fprintd rule)
+  security.sudo.enable = false;
+  security.sudo-rs = {
+    enable = true;
+    execWheelOnly = true;
+    wheelNeedsPassword = true;
+    extraConfig = ''
+      Defaults timestamp_timeout=2
+      Defaults passwd_timeout=1
+    '';
+  };
+
+  # Lock direct root password login and restrict su to wheel members
+  users.users.root.hashedPassword = "!";
+  security.pam.services.su.requireWheel = true;
 
   # SSH via 1Password agent
   programs.ssh.startAgent = false;
@@ -54,6 +67,27 @@
   security.loginDefs.settings.UMASK = "077";
   environment.shellInit = "umask 077";
 
+  # Blacklist unused legacy network protocols, obsolete filesystems, and DMA-capable FireWire buses
+  boot.blacklistedKernelModules = [
+    "dccp"
+    "sctp"
+    "rds"
+    "tipc"
+    "firewire-core"
+    "firewire-ohci"
+    "cramfs"
+    "freevxfs"
+    "jffs2"
+    "hfs"
+    "hfsplus"
+    "udf"
+  ];
+
+  # Disable automatic conntrack protocol helpers
+  boot.extraModprobeConfig = ''
+    options nf_conntrack nf_conntrack_helper=0
+  '';
+
   # Network & ARP hardening
   boot.kernel.sysctl."net.ipv4.conf.all.arp_announce" = 2;
   boot.kernel.sysctl."net.ipv4.conf.all.arp_ignore" = 1;
@@ -71,18 +105,35 @@
   boot.kernel.sysctl."net.ipv6.conf.default.accept_source_route" = 0;
   boot.kernel.sysctl."net.ipv4.tcp_syncookies" = 1;
   boot.kernel.sysctl."net.ipv4.tcp_rfc1337" = 1;
+  # Loose reverse-path filtering (2) keeps VPN and rootless Podman working while dropping spoofed packets
+  boot.kernel.sysctl."net.ipv4.conf.all.rp_filter" = 2;
+  boot.kernel.sysctl."net.ipv4.conf.default.rp_filter" = 2;
+  boot.kernel.sysctl."net.ipv4.conf.all.log_martians" = 1;
+  boot.kernel.sysctl."net.ipv4.conf.default.log_martians" = 1;
+  boot.kernel.sysctl."net.ipv4.icmp_echo_ignore_broadcasts" = 1;
+  boot.kernel.sysctl."net.ipv4.icmp_ignore_bogus_error_responses" = 1;
 
-  # Kernel hardening (ptrace isolation, hide kernel pointers/dmesg, lock down BPF/kexec/TTY)
+  # Kernel hardening (ptrace isolation, hide kernel pointers/dmesg, lock down BPF/kexec/TTY/io_uring/core dumps)
   boot.kernel.sysctl."kernel.yama.ptrace_scope" = 1;
   boot.kernel.sysctl."kernel.kptr_restrict" = 2;
   boot.kernel.sysctl."kernel.dmesg_restrict" = 1;
   boot.kernel.sysctl."kernel.unprivileged_bpf_disabled" = 1;
   boot.kernel.sysctl."net.core.bpf_jit_harden" = 2;
   boot.kernel.sysctl."kernel.kexec_load_disabled" = 1;
+  boot.kernel.sysctl."kernel.perf_event_paranoid" = 2;
+  boot.kernel.sysctl."vm.unprivileged_userfaultfd" = 0;
+  boot.kernel.sysctl."kernel.io_uring_disabled" = 1;
+  boot.kernel.sysctl."vm.memfd_noexec" = 1;
   boot.kernel.sysctl."dev.tty.ldisc_autoload" = 0;
+  boot.kernel.sysctl."dev.tty.legacy_tiocsti" = 0;
   boot.kernel.sysctl."fs.suid_dumpable" = 0;
+  boot.kernel.sysctl."fs.protected_symlinks" = 1;
+  boot.kernel.sysctl."fs.protected_hardlinks" = 1;
   boot.kernel.sysctl."fs.protected_fifos" = 2;
   boot.kernel.sysctl."fs.protected_regular" = 2;
+  boot.kernel.sysctl."kernel.sysrq" = 4;
+  # Override nixpkgs systemd-coredump's mkDefault cleanly without priority collision
+  boot.kernel.sysctl."kernel.core_pattern" = lib.mkOverride 950 "|${pkgs.coreutils}/bin/false";
 
   # Suppress OS info in login banner
   services.getty.greetingLine = "";
@@ -96,4 +147,24 @@
     item = "core";
     value = "0";
   }];
+
+  # NixOS security invariants — fail evaluation/build if critical guardrails ever regress
+  assertions = [
+    {
+      assertion = config.networking.firewall.enable;
+      message = "security.nix: networking.firewall.enable must stay true";
+    }
+    {
+      assertion = !config.boot.loader.systemd-boot.editor;
+      message = "security.nix: boot.loader.systemd-boot.editor must stay false to prevent boot-time kernel-parameter tampering";
+    }
+    {
+      assertion = config.nix.settings.trusted-users == [ "root" ];
+      message = "security.nix: nix.settings.trusted-users must stay strictly [ \"root\" ]";
+    }
+    {
+      assertion = config.nix.settings.allowed-users == [ "@wheel" ];
+      message = "security.nix: nix.settings.allowed-users must stay [ \"@wheel\" ]";
+    }
+  ];
 }

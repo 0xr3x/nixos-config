@@ -24,7 +24,9 @@
     # Optimizations
     # Keep only root trusted; @wheel is effectively root-equivalent in Nix,
     # and `nh` / `sudo nixos-rebuild` already elevate to root.
+    # Restrict nix-daemon socket access to @wheel so unprivileged service accounts cannot interact with it.
     trusted-users = [ "root" ];
+    allowed-users = [ "@wheel" ];
     max-jobs = "auto";
     cores = 0;
 
@@ -65,6 +67,8 @@
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 10;
+    # Block boot-time kernel-parameter tampering (e.g. stripping iommu=force or injecting rd.break)
+    editor = false;
   };
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 3;
@@ -73,6 +77,8 @@
 
   # Allow TRIM and bypass dm-crypt workqueues for lower latency on the DRAM-less NVMe SSD
   boot.initrd.luks.devices."luks-adcf7bf9-0b1d-4779-a963-9e4a1a922e28" = {
+    # Deliberate trade-off: leaks free-space metadata on offline disk inspection, accepted to
+    # prevent accelerated wear and write-cliff degradation on this DRAM-less NVMe.
     allowDiscards = true;
     bypassWorkqueues = true;
   };
@@ -106,12 +112,21 @@
     LC_PAPER = "en_GB.UTF-8";
   };
 
+  # Note: security.protectKernelImage = true is intentionally NOT enabled because
+  # it disables hibernation and breaks `suspend-then-hibernate` in modules/system/power.nix.
   boot.kernelParams = [
-    "quiet"                # Less verbose boot messages
-    "splash"               # Show splash screen
-    "intel_iommu=on"       # VT-d DMA protection (important for Thunderbolt)
-    "iommu=force"          # Enforce IOMMU isolation rather than passthrough
-    "i915.enable_guc=3"    # GuC/HuC firmware (PSR2 and FBC are auto-enabled by default on Gen 12+)
+    "quiet"                     # Less verbose boot messages
+    "splash"                    # Show splash screen
+    "intel_iommu=on"            # VT-d DMA protection (important for Thunderbolt)
+    "iommu=force"               # Enforce IOMMU isolation rather than passthrough
+    "iommu.strict=1"            # Synchronously invalidate IOTLB on unmap (prevents stale-DMA window)
+    "efi=disable_early_pci_dma" # Disable PCI bus-mastering DMA before IOMMU initialization
+    "slab_nomerge"              # Prevent slab cache merging (mitigates cross-cache heap exploits)
+    "init_on_alloc=1"           # Zero newly allocated slab/page memory (mitigates UAF/info leaks)
+    "page_alloc.shuffle=1"      # Randomize page allocator freelists
+    "vsyscall=none"             # Disable legacy fixed-address vsyscall page (ROP target)
+    "systemd.ssh_auto=no"       # Disable systemd's automatic SSH-over-AF_VSOCK/socket generator
+    "i915.enable_guc=3"         # GuC/HuC firmware (PSR2 and FBC are auto-enabled by default on Gen 12+)
   ];
 
   # Plymouth boot splash
@@ -121,7 +136,9 @@
   users.users.rex = {
     isNormalUser = true;
     description = "rex";
-    extraGroups = [ "networkmanager" "wheel" "lp" "lpadmin" "dialout" ];
+    # Least privilege: serial devices use udev TAG+="uaccess" (hardware.nix) instead of `dialout`,
+    # and CUPS printer administration uses `sudo` instead of `lpadmin`.
+    extraGroups = [ "networkmanager" "wheel" "lp" ];
   };
 
   environment.systemPackages = with pkgs; [
