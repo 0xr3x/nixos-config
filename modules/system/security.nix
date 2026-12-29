@@ -159,11 +159,11 @@
       message = "security.nix: boot.loader.systemd-boot.editor must stay false to prevent boot-time kernel-parameter tampering";
     }
     {
-      assertion = config.nix.settings.trusted-users == [ "root" ];
+      assertion = lib.unique config.nix.settings.trusted-users == [ "root" ];
       message = "security.nix: nix.settings.trusted-users must stay strictly [ \"root\" ]";
     }
     {
-      assertion = config.nix.settings.allowed-users == [ "@wheel" ];
+      assertion = lib.unique config.nix.settings.allowed-users == [ "@wheel" ];
       message = "security.nix: nix.settings.allowed-users must stay [ \"@wheel\" ]";
     }
   ];
