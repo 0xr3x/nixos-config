@@ -4,6 +4,8 @@
   # Environment variables (NH_FLAKE is set system-wide by programs.nh)
   home.sessionVariables = {
     SSH_AUTH_SOCK = "${config.home.homeDirectory}/.1password/agent.sock";
+    # Rootless Podman socket (declared in modules/system/virtualisation.nix) for docker / docker-compose
+    DOCKER_HOST = "unix://$XDG_RUNTIME_DIR/podman/podman.sock";
   };
 
   # Bash configuration (umask 077 is set globally in modules/system/security.nix)
