@@ -1,4 +1,4 @@
-{ config, inputs, ... }:
+{ inputs, ... }:
 
 {
   # All declarative Flatpak apps and sandbox overrides live here (the Flatpak daemon is enabled in desktop.nix).
@@ -21,13 +21,8 @@
     "com.github.IsmaelMartinez.teams_for_linux"
   ];
 
-  # Persistent browser profile directory for MCP browser automation
-  services.flatpak.overrides.settings."com.brave.Browser".Context.filesystems = [
-    "${config.home.homeDirectory}/mcp/linkedin-data"
-  ];
-
   # Brave runs through XWayland: native Wayland aborts on Vulkan ("--ozone-platform=wayland is not
-  # compatible with Vulkan"), which also breaks Playwright/patchright launches.
+  # compatible with Vulkan").
   home.file.".var/app/com.brave.Browser/config/brave-flags.conf".text = ''
     --ozone-platform=x11
     --disable-dev-shm-usage
@@ -40,6 +35,28 @@
     shared = [ "!network" ];
     filesystems = [ "!host" "!home" "xdg-documents/wps:create" ];
   };
+
+  # Tighten filesystem sandboxes for proprietary / Electron Flatpaks while keeping
+  # camera, microphone, PipeWire, and portal-mediated file access intact.
+  services.flatpak.overrides.settings."us.zoom.Zoom".Context.filesystems = [
+    "!host"
+    "!home"
+    "xdg-download"
+  ];
+  services.flatpak.overrides.settings."com.github.IsmaelMartinez.teams_for_linux".Context.filesystems = [
+    "!host"
+    "!home"
+    "xdg-download"
+  ];
+  services.flatpak.overrides.settings."com.nuclearplayer.Nuclear".Context.filesystems = [
+    "!host"
+    "!home"
+    "xdg-music:ro"
+  ];
+  services.flatpak.overrides.settings."com.surfshark.Surfshark".Context.filesystems = [
+    "!host"
+    "!home"
+  ];
 
   # KDE Plasma browser integration for the Chromium Flatpak
   services.flatpak.overrides.settings."org.chromium.Chromium"."Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
