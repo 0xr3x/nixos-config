@@ -22,7 +22,7 @@ cleanup          # nh clean all --keep 5
 nix flake lock && rebuild
 ```
 
-Validation runs automatically in CI (`.github/workflows/check.yml`: `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`) and at `nixos-rebuild switch` time. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix` files with `git add` before evaluating or rebuilding.
+Validation runs automatically in CI (`.github/workflows/check.yml`: `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `gitleaks`) and at `nixos-rebuild switch` time. Local commits and pushes in `~/nixos-config` also run `.githooks/pre-commit` and `.githooks/pre-push` (via `.gitleaks.toml`) to block leaked credentials, IPs, MACs, and personal emails before they ever reach GitHub — never pass `--no-verify` to bypass them. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix` files with `git add` before evaluating or rebuilding.
 
 `origin/main` is protected by a GitHub ruleset: all changes must go through a feature branch and pull request with signed commits and a passing `check` CI run (no direct pushes to `main`).
 

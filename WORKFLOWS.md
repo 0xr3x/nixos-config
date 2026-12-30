@@ -1,240 +1,156 @@
 # Development Workflows
 
-Containerized per-project development workflow using rootless Podman.
+NixOS-native per-project development workflow: declarative toolchains via `flake.nix` + `nix-direnv`, lightweight Bubblewrap sandboxing for AI coding agents and untrusted commands, and rootless Podman for stateful services.
 
 ## Quick Reference
 
-| Tool | Use Case |
-|------|----------|
-| **devenv** | Per-project isolated dev container (`0xr3x/devc`) |
-| **devc** | Trail of Bits `claude-code-devcontainer` wrapper |
+| Layer | Tool | Use Case |
+|-------|------|----------|
+| **Per-project toolchains** | `flake.nix` + `nix-direnv` | Reproducible language runtimes, compilers, and CLIs auto-loaded on `cd` |
+| **Outer agent sandbox** | `agent-sandbox` / `claude-sandbox` | Isolates any CLI or AI agent (`claude`, `agy`, `npm`, `bash`) to `$PWD` with an ephemeral `$HOME` |
+| **Inner Claude sandbox** | Claude Code `/sandbox` | Per-command Bubblewrap + `socat` filesystem & network restrictions inside Claude Code |
+| **Stateful services** | Rootless Podman (`docker-compose`) | Databases and backing services (PostgreSQL, Neo4j, Redis) via `DOCKER_HOST` |
+| **Hostile repos (optional)** | `trailofbits/coop` | Hardware-virtualized Firecracker microVM isolation when kernel-level separation is required |
 
 ---
 
-## Working on Projects
+## 1. Per-Project Toolchains (`flake.nix` + `nix-direnv`)
 
-### Using dev-env (Recommended for Projects)
+`direnv` and `nix-direnv` are enabled globally in `modules/home/shell.nix`. Instead of maintaining heavyweight devcontainers, define per-project toolchains in a project `flake.nix` and activate them automatically with `.envrc`.
 
-Each project gets its own isolated container with all dev tools:
+### Quick Start
 
 ```bash
 cd ~/Documents/my-project
 
-# Start development environment
-devenv shell
+# Create a minimal .envrc
+echo "use flake" > .envrc
+direnv allow
+```
 
-# Inside container - you have:
-# - Node.js (LTS) + pnpm
-# - Rust (latest)
-# - Python 3.12+ (via uv)
-# - Foundry (forge, cast, anvil)
-# - Neo4j graph database
-# - Claude Code CLI
-# - Playwright, GitHub CLI
+Minimal `flake.nix` example:
 
-# With specific ports
-devenv shell --3000 --5173
+```nix
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-# With Neo4j ports
-devenv shell --neo4j
+  outputs = { nixpkgs, ... }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+    in {
+      devShells.${system}.default = pkgs.mkShell {
+        packages = with pkgs; [
+          nodejs_22
+          pnpm
+          python312
+          uv
+        ];
+      };
+    };
+}
+```
+
+- `nix-direnv` caches the evaluated devShell so entering the directory is instant and survives Nix garbage collection.
+- Immutable `/nix/store/...` entries on `PATH` from `nix-direnv` / `nix develop` are automatically preserved inside `agent-sandbox`.
+
+---
+
+## 2. Two-Layer AI Agent Sandboxing
+
+Defined in `modules/home/sandbox.nix` (paired with `pkgs.bubblewrap` in `home.nix`).
+
+### Layer 1 (Outer): `agent-sandbox` & `claude-sandbox`
+
+`agent-sandbox` wraps any command in a Bubblewrap (`bwrap`) mount/PID/IPC/UTS namespace scoped strictly to the current project directory (`$PWD`):
+
+```bash
+cd ~/Documents/my-project
+
+# Run Claude Code with ~/.claude + ~/.claude.json bound (ephemeral $HOME for everything else)
+claude-sandbox
+
+# Pass arguments through to Claude Code
+claude-sandbox -- --model sonnet
+claude-sandbox -p "Audit the authentication middleware"
+
+# Fully offline audit of an untrusted repository (adds --unshare-net)
+claude-sandbox --offline
+agent-sandbox --offline bash
+
+# Isolate other CLIs or package installs to $PWD
+agent-sandbox agy
+agent-sandbox npm install
+agent-sandbox --ro ../shared-specs -- claude
+```
+
+**Flags (`agent-sandbox`):**
+- `--offline` — unshares the network namespace (`--unshare-net`) and omits host resolver bindings.
+- `--ro <path>` — read-only bind mount for an extra host path (repeatable).
+- `--claude` — binds `~/.claude` and `~/.claude.json` so Claude Code stays authenticated without exposing the rest of `$HOME`.
+- `-h, --help` — show usage.
+
+**What the outer sandbox enforces:**
+- **Ephemeral `$HOME` (`tmpfs`)**: Completely hides `~/.ssh`, `~/.1password`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.local/share/kwalletd`, browser profiles/cookies, and shell history.
+- **Project-scoped writes**: Only `$PWD` is bind-mounted read-write. Refuses to run from `/`, `$HOME`, or any parent of `$HOME`.
+- **No SSH agent or host sockets**: Runs with `--clearenv`, explicitly unsets `SSH_AUTH_SOCK`, and mounts a fresh `tmpfs` at `/run` (hiding `podman.sock`, D-Bus, and Wayland sockets).
+- **Deferred git-hook RCE protection**: Mounts `$PWD/.git/hooks` and `$PWD/.git/config` read-only so a compromised agent or build script cannot plant hooks or `core.fsmonitor`/`core.sshCommand` entries that execute later on the host.
+- **Git author identity without signing**: Mounts `~/.config/git/config` read-only (for author metadata), while keeping the 1Password SSH agent unreachable — review and sign commits from the host shell outside the sandbox.
+- **Process isolation**: `--unshare-pid`, `--unshare-ipc`, `--unshare-uts`, `--die-with-parent`, and `--new-session` (prevents `TIOCSTI` terminal injection).
+
+### Layer 2 (Inner): Claude Code Native `/sandbox`
+
+`modules/home/sandbox.nix` installs `pkgs.socat` alongside `pkgs.bubblewrap` (in `home.nix`) — the two Linux dependencies required by Claude Code's built-in `/sandbox` mode.
+
+Inside a Claude Code session, run `/sandbox` to enable per-command filesystem and domain-level network filtering on Bash tool invocations. Both layers complement each other:
+- **Outer (`claude-sandbox`)** guarantees the Claude Code process itself and all child processes can never read host secrets in `$HOME` or mutate `.git/hooks`.
+- **Inner (`/sandbox`)** adds fine-grained allowlist controls over network egress and per-tool execution inside the session.
+
+---
+
+## 3. Rootless Podman for Project Services
+
+Rootless Podman is configured in `modules/system/virtualisation.nix` (`dockerCompat = true`, `systemd.user.sockets.podman`), and `modules/home/shell.nix` exports:
+
+```bash
+DOCKER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
+```
+
+Use `docker-compose` (installed in `home.nix`) for stateful project dependencies such as PostgreSQL, Neo4j, or Redis:
+
+```bash
+# Start backing services defined in the project's compose.yml / docker-compose.yml
+docker-compose up -d
+
+# Inspect logs and running containers
+docker-compose ps
+docker-compose logs -f
+
+# Stop and remove containers
+docker-compose down
+```
+
+Because the rootless Podman socket lives under `$XDG_RUNTIME_DIR/podman/podman.sock` (inside `/run/user/$UID`), it is **not** exposed inside `agent-sandbox` — start and manage compose services from your normal host shell.
+
+### Cleanup
+
+```bash
+# Weekly auto-prune is enabled in modules/system/virtualisation.nix; manual prune:
+podman system prune -a --volumes
 ```
 
 ---
 
-## First-Time Setup
+## 4. Kernel-Level Isolation for Hostile Repositories
 
-### Set up dev-env
+Bubblewrap shares the host Linux kernel (namespaces + mount isolation). For routine AI-assisted development and untrusted dependency builds, two-layer `bwrap` sandboxing is fast and avoids container image drift.
 
-```bash
-# Run once after rebuilding your system
-setup-devenv
-
-# This will:
-# - Clone dev-env repo to ~/dev-env
-# - Check prerequisites (docker, npm, gh)
-# - Create and encrypt .env file
-# - Install dotenvx globally
-```
-
-### Add API Keys (Optional)
-
-For enhanced dev-env features:
-
-```bash
-devenv-add-key
-```
-
-**Where to get keys:**
-- **OpenRouter**: https://openrouter.ai/keys (for dev-env LLM hooks)
-- **Claude Code OAuth Token**: Generate inside container (see below)
-
-**To get Claude Code OAuth token:**
-```bash
-# 1. Start a dev environment
-devenv shell
-
-# 2. Inside container, run claude
-claude
-
-# 3. Complete OAuth in browser
-# 4. Token is saved to ~/.claude/config.json in the volume
-# 5. You can extract it and add via devenv-add-key for persistence
-```
-
-Auth persists in `claude-config` volume across rebuilds.
+If you ever need to execute **actively hostile** code where a kernel exploit is in scope (e.g., malware analysis or adversarial smart-contract/compiler fuzzing), use a hardware-virtualized microVM such as [trailofbits/coop](https://github.com/trailofbits/coop) (Firecracker microVMs) rather than namespace-only sandboxing.
 
 ---
 
-## dev-env Commands
+## Related Documentation
 
-### Basic Usage
-
-```bash
-devenv shell          # Start container and open shell
-devenv status         # Check container status
-devenv stop           # Stop container (preserves volumes)
-devenv ps             # List all dev-env containers
-```
-
-### Convenience Aliases
-
-```bash
-dev                   # Short for 'devenv shell'
-dev-status            # Check status
-dev-ps                # List containers
-```
-
-### Port Management
-
-```bash
-devenv shell --3000              # Single port
-devenv shell --3000 --5173       # Multiple ports
-devenv shell --neo4j             # Neo4j ports (7474 + 7687)
-devenv shell --all-ports         # All predefined ports
-```
-
-### Multi-Container Management
-
-Each project directory gets its own container:
-
-```bash
-devenv ps                        # List all containers
-devenv shell --takeover          # Force take ports from another
-devenv shell --bg                # Start without ports
-devenv activate                  # Take ports without entering
-devenv deactivate                # Release ports, keep running
-devenv stop-all                  # Stop all containers
-```
-
-### Maintenance
-
-```bash
-devenv rebuild        # Rebuild + restart (keeps volumes)
-devenv rebuild-clean  # Full rebuild (wipes volumes)
-devenv update         # Update tools inside container
-devenv remove         # Remove container (keep volumes)
-devenv destroy        # Remove container AND volumes
-devenv clean          # Remove everything
-```
-
----
-
-## Inside dev-env Container
-
-```bash
-# Your project is mounted at ~/workspace
-cd ~/workspace
-
-# All tools are ready
-node --version && pnpm --version
-rustc --version && cargo --version
-python3 --version && uv --version
-forge --version && cast --version
-claude --version
-
-# Neo4j
-neo4j start                     # Start database
-cypher-shell                    # Query interface
-# Browser: http://localhost:7474
-
-# Python venv (auto-created)
-source ~/workspace/.venv/bin/activate
-
-# GitHub auth (if not done)
-gh auth login
-```
-
----
-
-## Recommended Workflows
-
-**For daily development:**
-```bash
-cd ~/projects/my-app
-devenv shell --3000        # Full dev environment
-```
-
-**For untrusted code review:**
-```bash
-cd ~/Documents/review
-devenv shell --bg          # Container without network ports
-```
-
----
-
-## Isolation Notes
-
-- **Per-project filesystem scope**: Containers only mount the current project directory (`~/workspace`), limiting blast radius from project dependencies or AI coding tools.
-- **Opt-in ports**: No host ports are published unless explicitly passed (`--3000`, `--neo4j`, etc.).
-- **Rootless runtime**: Containers run via rootless Podman (`docker` compatibility socket).
-- **SSH agent forwarding**: Private keys stay in 1Password rather than being copied into containers. Note that forwarding `SSH_AUTH_SOCK` still allows processes inside the container to request signatures/auth—rely on 1Password approval prompts and avoid forwarding the agent into untrusted code.
-
----
-
-## Key Features
-
-### dev-env Benefits
-
-1. **Pre-configured tools** - No setup per project
-2. **Persistent volumes** - Caches survive rebuilds
-3. **SSH agent forwarding** - Keys never enter container
-4. **Per-project isolation** - Each project gets own container
-5. **Port management** - Opt-in exposure, conflict detection
-6. **Self-maintained** - your own fork, update on your schedule
-
----
-
-## Troubleshooting
-
-### dev-env Issues
-
-```bash
-# Container won't start
-devenv status                    # Check what's happening
-devenv logs                      # View container logs
-
-# Port conflicts
-devenv shell --bg                # Start without ports
-devenv ps                        # See which container has ports
-devenv shell --takeover          # Take ports from it
-
-# Need a clean slate
-devenv rebuild-clean             # Wipe everything, start fresh
-```
-
-### General Cleanup
-
-```bash
-# Clean up dev-env containers
-devenv clean
-
-# Clean up Docker/Podman
-docker system prune -a --volumes
-```
-
----
-
-## Documentation
-
-- **dev-env setup**: `docs/dev-env-setup.md`
-- **System config**: `/home/rex/nixos-config/`
+- **System & Home config**: `/home/rex/nixos-config/`
+- **Sandbox module**: `modules/home/sandbox.nix`
+- **dbt workflow**: `docs/dbt-setup.md`
