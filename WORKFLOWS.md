@@ -151,6 +151,6 @@ If you ever need to execute **actively hostile** code where a kernel exploit is 
 
 ## Related Documentation
 
-- **System & Home config**: `/home/rex/nixos-config/`
+- **System & Home config**: `~/nixos-config/`
 - **Sandbox module**: `modules/home/sandbox.nix`
 - **dbt workflow**: `docs/dbt-setup.md`

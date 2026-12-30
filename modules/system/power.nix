@@ -52,7 +52,7 @@
   # Disable conflicting services
   services.power-profiles-daemon.enable = false;
   # Don't enable powerManagement.powertop (powertop --auto-tune conflicts with TLP's USB/PCI tuning;
-  # the `powertop` CLI stays installed in home.nix for manual inspection).
+  # the `powertop` CLI stays installed above for manual inspection).
 
   # Compressed in-RAM swap (higher priority than the hibernation swap file below)
   zramSwap.enable = true;
