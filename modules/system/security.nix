@@ -21,7 +21,9 @@
   };
 
   # 1Password
-  programs._1password.enable = true;
+  # CLI (`op`) deliberately off: its setgid wrapper is what lets any program running as rex, scripts and AI agents
+  # included, reach the vaults through the desktop app. Without it the app refuses the connection.
+  programs._1password.enable = false;
   programs._1password-gui = {
     enable = true;
     polkitPolicyOwners = [ "rex" ];
