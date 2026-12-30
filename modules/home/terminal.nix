@@ -30,8 +30,9 @@
       # Scrollback
       scrollback_lines = 10000;
 
-      # Mouse
-      copy_on_select = "yes";
+      # Mouse & Clipboard
+      copy_on_select = "no";
+      clipboard_control = "write-clipboard write-primary no-append";
       strip_trailing_spaces = "smart";
 
       # Tab bar
