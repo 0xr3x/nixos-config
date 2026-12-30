@@ -4,7 +4,7 @@ Guidance for AI coding agents (Antigravity, GitHub Copilot, Claude Code, Codex, 
 
 ## What This Is
 
-Personal NixOS configuration for a ThinkPad (`x86_64-linux`). Flake-based with Home Manager, hardened defaults, and a container-first development workflow.
+Personal NixOS configuration for a ThinkPad (`x86_64-linux`). Flake-based with Home Manager, hardened defaults, and a sandboxed NixOS-native development workflow.
 
 ## Key Commands
 
@@ -38,18 +38,21 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 
 This separation matters: system modules use `{ config, pkgs, ... }` and configure services/boot/networking. Home modules configure user programs and dotfiles.
 
-**Security model** (central design concern):
-- `nftables` deny-by-default firewall (`forward` drops by default); USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
-- WPS Office sandboxed as a Flatpak with no network and restricted filesystem overrides (`modules/home/flatpak.nix`)
-- Rootless Podman (`docker`-compat, `systemd.user.sockets.podman`, no rootful `podman`/`docker` group) (`virtualisation.nix`)
-- 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`)
-- Strict `umask 077`, kernel/network hardening sysctls, `security.sudo.execWheelOnly`, VT-d IOMMU (`security.nix`, `configuration.nix`)
-- DNS-over-TLS, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
-- `nix.settings.trusted-users` restricted to `[ "root" ]` (`configuration.nix`)
+**Security model** (central design concern; see `SECURITY.md`):
+- `nftables` deny-by-default firewall (`forward` drops by default, global LocalSend port `53317` closed, Avahi mDNS disabled); USBGuard blocks unknown USB devices (rules managed locally in `/var/lib/usbguard/rules.conf`, kept out of this public repo)
+- Hardened Flatpak sandboxes (`nix-flatpak` pinned to reviewed upstream `main` with `writeMode = "replace"`, `pruneUnmanagedOverrides = true`, `uninstallUnused = true`): WPS Office with `!network` and restricted filesystem overrides, plus tightened filesystem sandboxes for Zoom, Teams (`teams_for_linux`), Nuclear, and Surfshark (`modules/home/flatpak.nix`)
+- Rootless Podman (`docker`-compat, `systemd.user.sockets.podman`, no rootful `podman`/`docker` group, `DOCKER_HOST` in `shell.nix`) (`virtualisation.nix`)
+- 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`), and 1Password CLI disabled (`programs._1password.enable = false` in `security.nix`); `.claude/settings.json` enforces a narrowed read-only allowlist and 28 sensitive paths denied across `Read`, `Grep`, and `Glob`
+- Repo-scoped `.githooks/pre-commit` & `.githooks/pre-push` and CI `gitleaks` scanning (`.gitleaks.toml`) block leaked secrets, IPs, MACs, and personal emails; CI linters/scanners are pinned via `--inputs-from .`
+- `security.sudo-rs` (`execWheelOnly`, `wheelNeedsPassword`), `boot.loader.systemd-boot.editor = false`, locked root password, strict `umask 077`, kernel/network hardening sysctls & module blacklists, VT-d IOMMU, and NixOS security `assertions` (`security.nix`, `configuration.nix`)
+- Strict `DNSOverTLS = "yes"`, opt-in `captive-portal-dns` helper, dynamic hotspot `ip_forward`, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
+- `nix.settings.trusted-users = [ "root" ]` and `nix.settings.allowed-users = [ "@wheel" ]` (`configuration.nix`)
+- Nightly encrypted `restic` backups via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening (`backup.nix`)
 
-**Development environments**: Two container approaches coexist:
-- `devenv` command (in `modules/home/devenv.nix`) — wraps a Makefile-based tool cloned from the `github:0xr3x/devc` repo (personal fork). Per-project containers with opt-in port exposure. Note: the *repo* is named `devc`, distinct from the `devc` *command* below.
-- `devc` command (in `modules/home/claude-devcontainer.nix`) — wraps Trail of Bits' `claude-code-devcontainer`.
+**Development environments** (see `WORKFLOWS.md`):
+- Per-project toolchains via `flake.nix` + `nix-direnv` (`modules/home/shell.nix`).
+- Two-layer Bubblewrap sandboxing: outer `agent-sandbox` / `claude-sandbox` wrappers (`modules/home/sandbox.nix`) with ephemeral `$HOME`, read-only `.git/hooks` & `.git/config`, and no SSH agent, plus `pkgs.socat` + `pkgs.bubblewrap` for Claude Code's native `/sandbox`.
+- Rootless Podman (`docker-compose` via `DOCKER_HOST` in `modules/home/shell.nix`) for stateful project services.
 
 ## Conventions
 
