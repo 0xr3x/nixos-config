@@ -10,6 +10,14 @@
   programs.bash = {
     enable = true;
     historyControl = [ "erasedups" "ignorespace" ];
+    historyIgnore = [
+      "*KEY=*"
+      "*TOKEN=*"
+      "*SECRET=*"
+      "*PASSWORD=*"
+      "*Authorization*"
+      "export *"
+    ];
     shellOptions = [ "histappend" "checkwinsize" "globstar" ];
     
     shellAliases = {
@@ -74,6 +82,11 @@
       update_check = false;
       filter_mode_shell_up_key_binding = "directory";
       search_mode = "fuzzy";
+      secrets_filter = true;
+      history_filter = [
+        "(?i)(api[_-]?key|token|secret|password|authorization:\\s*bearer)"
+        "(?i)(^|\\s)(export\\s+)?[a-z0-9_]*(key|token|secret|password|passwd|auth)="
+      ];
     };
   };
 
