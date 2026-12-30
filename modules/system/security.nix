@@ -1,12 +1,12 @@
 { ... }:
 
 {
-  # Firewall (nftables defaults forward chain to drop, protecting against global ip_forward)
+  # Firewall: strictly deny-by-default on all interfaces (safe on untrusted public Wi-Fi).
+  # LocalSend (TCP/UDP 53317) is intentionally not opened globally; scope it to trusted
+  # interfaces via `networking.firewall.interfaces.<iface>` or open temporarily on demand.
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [ 53317 ];
-    allowedUDPPorts = [ 53317 ];
     logReversePathDrops = true;
     logRefusedConnections = true;
   };
