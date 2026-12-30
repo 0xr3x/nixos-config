@@ -1,42 +1,89 @@
 { config, pkgs, ... }:
 
 let
-  # Some captive portals hand out a DHCP domain or SSID whose sign-in redirect is bypassed by
-  # our global DoT DNS override (9.9.9.9/1.1.1.1). For those links only, drop the static DNS
-  # override so the link falls back to its DHCP-provided resolver; global settings stay intact
-  # everywhere else. DNSSEC validation uses `allow-downgrade` globally below.
   resolvectl = "${config.systemd.package}/bin/resolvectl";
-  captivePortalDispatcher = pkgs.writeShellScript "nm-captive-portal" ''
-    set -eu
-    # connectivity-change / dns-change pass an empty $1; a non-empty iface check would exit 1 and spam NM logs.
-    iface="''${1:-}"
-    action="''${2:?}"
+  nmcli = "${pkgs.networkmanager}/bin/nmcli";
+  sysctl = "${pkgs.procps}/bin/sysctl";
 
-    captive_portal_network() {
-      # Query resolved's current domain state for the link rather than this event's env vars:
-      # a dhcp6-change event carries no IP4_DOMAINS/DHCP4_DOMAIN_NAME even while still on the
-      # same captive-portal network, which previously caused it to flip the override back off.
-      local domains
-      domains="$(${resolvectl} domain "$iface" 2>/dev/null || true)"
-      for domain in portal-a.example portal-b.example; do
-        case "$domains" in *"$domain"*) return 0 ;; esac
-      done
-      # Some portals advertise no DHCP domain option at all, so fall back to matching
-      # NetworkManager's CONNECTION_ID.
-      case "''${CONNECTION_ID:-}" in *CaptivePortal*) return 0 ;; esac
+  # Explicit opt-in helper for captive-portal Wi-Fi networks so plaintext DNS
+  # fallback is never triggered automatically by attacker-controlled DHCP fields
+  # or SSID names.
+  captivePortalDns = pkgs.writeShellApplication {
+    name = "captive-portal-dns";
+    text = ''
+      usage() {
+        printf '%s\n' \
+          "Usage:" \
+          "  captive-portal-dns on <iface>     Temporarily allow plaintext DHCP DNS on <iface> for captive-portal login" \
+          "  captive-portal-dns off <iface>    Restore strict DoT/DNSSEC on <iface> and flush DNS cache" \
+          "  captive-portal-dns status [iface] Show systemd-resolved status" >&2
+        exit 1
+      }
+
+      cmd="''${1:-}"
+      iface="''${2:-}"
+
+      case "$cmd" in
+        on)
+          [[ $# -eq 2 && -n "$iface" ]] || usage
+          "${resolvectl}" dnsovertls "$iface" no
+          "${resolvectl}" dnssec "$iface" no
+          "${resolvectl}" flush-caches
+          echo "Captive-portal mode ENABLED on $iface (plaintext DHCP DNS allowed)."
+          echo "Run 'captive-portal-dns off $iface' as soon as portal sign-in completes."
+          ;;
+        off)
+          [[ $# -eq 2 && -n "$iface" ]] || usage
+          "${resolvectl}" dnsovertls "$iface" ""
+          "${resolvectl}" dnssec "$iface" ""
+          "${resolvectl}" reset-server-features
+          "${resolvectl}" flush-caches
+          echo "Captive-portal mode DISABLED on $iface (strict DoT/DNSSEC restored; cache flushed)."
+          ;;
+        status)
+          [[ $# -le 2 ]] || usage
+          if [[ -n "$iface" ]]; then
+            exec "${resolvectl}" status "$iface"
+          else
+            exec "${resolvectl}" status
+          fi
+          ;;
+        *)
+          usage
+          ;;
+      esac
+    '';
+  };
+
+  # NetworkManager's "shared" mode (Wi-Fi hotspot) sets per-interface forwarding
+  # but not the global switch. Toggle net.ipv4.ip_forward dynamically so IPv4
+  # forwarding is enabled only while a shared connection is active.
+  hotspotForwardDispatcher = pkgs.writeShellScript "nm-hotspot-ip-forward" ''
+    set -euo pipefail
+
+    action="''${2:-}"
+    case "$action" in
+      up|down|reapply) ;;
+      *) exit 0 ;;
+    esac
+
+    has_shared_connection() {
+      local uuid method
+      while IFS= read -r uuid; do
+        [[ -z "$uuid" ]] && continue
+        method="$("${nmcli}" -g ipv4.method connection show uuid "$uuid" 2>/dev/null || true)"
+        if [[ "$method" == "shared" ]]; then
+          return 0
+        fi
+      done < <("${nmcli}" -t -f UUID connection show --active 2>/dev/null || true)
       return 1
     }
 
-    case "$action" in
-      up|dhcp4-change|dhcp6-change)
-        if [[ -z "$iface" ]]; then
-          exit 0
-        fi
-        if captive_portal_network; then
-          ${resolvectl} dns "$iface" "" || true
-        fi
-        ;;
-    esac
+    if has_shared_connection; then
+      "${sysctl}" -q -w net.ipv4.ip_forward=1
+    else
+      "${sysctl}" -q -w net.ipv4.ip_forward=0
+    fi
   '';
 in
 {
@@ -61,9 +108,12 @@ in
         # doesn't. Strict "yes" breaks on unsigned local-only domains (router admin pages,
         # captive portals).
         DNSSEC = "allow-downgrade";
-        DNSOverTLS = "opportunistic";
-        # Disable LLMNR (port 5355 spoofing vector on campus/public Wi-Fi) and
-        # resolved's mDNS responder (Avahi handles .local discovery).
+        # Strict authenticated DNS-over-TLS: verify TLS certificates against the SNI hostnames
+        # below and refuse plaintext downgrade. Use `captive-portal-dns` to opt in manually on
+        # captive-portal Wi-Fi networks.
+        DNSOverTLS = "yes";
+        # Disable LLMNR (UDP 5355) and mDNS (UDP 5353) to prevent local name-resolution
+        # spoofing on untrusted/public Wi-Fi.
         LLMNR = "false";
         MulticastDNS = "false";
         DNS = [ "9.9.9.9#dns.quad9.net" "208.67.222.222#dns.opendns.com" "1.1.1.1#cloudflare-dns.com" ];
@@ -74,8 +124,10 @@ in
   networking.resolvconf.enable = false;
   networking.networkmanager.dns = "systemd-resolved";
 
+  environment.systemPackages = [ captivePortalDns ];
+
   networking.networkmanager.dispatcherScripts = [
-    { source = captivePortalDispatcher; type = "basic"; }
+    { source = hotspotForwardDispatcher; type = "basic"; }
   ];
 
   # WiFi MAC randomization for privacy
@@ -86,8 +138,7 @@ in
   networking.networkmanager.connectionConfig."ipv6.ip6-privacy" = 2;
   boot.kernel.sysctl."net.ipv6.conf.all.use_tempaddr" = 2;
 
-  # NetworkManager's "shared" mode (Wi-Fi hotspot) sets per-interface forwarding
-  # but not the global switch, so without this the hotspot hands out DHCP leases
-  # and DNS but never actually routes clients to the internet.
-  boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+  # Keep IPv4 forwarding disabled by default; hotspotForwardDispatcher enables it
+  # dynamically only while a NetworkManager "shared" (hotspot) connection is active.
+  boot.kernel.sysctl."net.ipv4.ip_forward" = 0;
 }
