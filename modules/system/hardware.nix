@@ -8,11 +8,9 @@
     openFirewall = false;
   };
 
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    openFirewall = true;
-  };
+  # Disable Avahi mDNS (UDP 5353 + nssmdns4) to prevent .local name spoofing and LAN
+  # service exposure on public Wi-Fi (consistent with resolved's MulticastDNS = "false").
+  services.avahi.enable = false;
 
   # Enable sound with PipeWire + higher-quality BlueZ codecs
   services.pulseaudio.enable = false;
