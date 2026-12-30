@@ -7,8 +7,7 @@
     ./modules/home/theme.nix
     ./modules/home/shell.nix
     ./modules/home/git.nix
-    ./modules/home/devenv.nix
-    ./modules/home/claude-devcontainer.nix
+    ./modules/home/sandbox.nix
     ./modules/home/dbt.nix
     ./modules/home/flatpak.nix
     ./modules/home/claude-desktop.nix
@@ -66,6 +65,7 @@
     # pkgs-stable: unstable foundry 1.8.6 fails to build (aws-lc-sys wants a system AWS-LC) and isn't cached
     pkgs-stable.foundry
     gh       # GitHub CLI
+    gitleaks # Local secret & IP leak scanner (.githooks/ + .gitleaks.toml)
     # lazygit is enabled in modules/home/theme.nix
     docker-compose
     mongodb-compass # MongoDB GUI
