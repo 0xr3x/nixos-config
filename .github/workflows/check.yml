@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: DeterminateSystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544 # main
 
@@ -21,8 +23,19 @@ jobs:
 
       - name: Lint Nix files (statix & deadnix)
         run: |
-          nix run nixpkgs#statix -- check .
-          nix run nixpkgs#deadnix -- --fail --exclude hardware-configuration.nix .
+          nix run --inputs-from . nixpkgs#statix -- check .
+          nix run --inputs-from . nixpkgs#deadnix -- --fail --exclude hardware-configuration.nix .
 
       - name: Lint shell scripts (shellcheck)
-        run: nix run nixpkgs#shellcheck -- bump-versions.sh
+        run: nix run --inputs-from . nixpkgs#shellcheck -- bump-versions.sh .githooks/pre-commit .githooks/pre-push
+
+      - name: Scan for secrets and IP leaks (gitleaks)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          nix run --inputs-from . nixpkgs#gitleaks -- dir --config .gitleaks.toml --redact --verbose .
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$BASE_SHA" && -n "$HEAD_SHA" ]]; then
+            nix run --inputs-from . nixpkgs#gitleaks -- git --config .gitleaks.toml --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+          fi

@@ -35,14 +35,35 @@ in
         rebase = true;
       };
 
+      fetch = {
+        prune = true;
+      };
+
       push = {
         autoSetupRemote = true;
+      };
+
+      transfer = {
+        fsckObjects = true;
+      };
+
+      receive = {
+        fsckObjects = true;
       };
 
       diff = {
         algorithm = "histogram";
       };
     };
+
+    # Automatically enable this public repo's version-controlled pre-commit and
+    # pre-push gitleaks hooks without affecting core.hooksPath in other repos.
+    includes = [
+      {
+        condition = "gitdir:~/nixos-config/";
+        contents.core.hooksPath = ".githooks";
+      }
+    ];
 
     signing = {
       format = "ssh";
