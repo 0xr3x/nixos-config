@@ -21,7 +21,7 @@ nixpkgs.overlays = [ dbt-fusion.overlays.default ];
 ```
 
 ```nix
-# home.nix
+# modules/home/dbt.nix
 dbt      # dbt Fusion CLI
 dbt-lsp  # dbt Fusion language server
 ```
