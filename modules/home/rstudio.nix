@@ -1,17 +1,18 @@
 { pkgs, lib, ... }:
 
 let
+  source = (builtins.fromJSON (builtins.readFile ../../packages/sources.json)).rstudio;
+
   # RStudio from Posit's prebuilt .deb instead of nixpkgs: nixpkgs' rstudio is currently unusable (unstable's quarto
   # asserts pandoc < 3.8 so eval fails; stable's needs insecure electron-36.9.5 and isn't cached, so it compiles
   # locally). This binary needs no compiling. It uses Nix's R (RSTUDIO_WHICH_R), so R packages come from nixpkgs.
-  # Run `./bump-versions.sh` to check and bump `version` + `hash`.
-  rstudio-posit = pkgs.stdenv.mkDerivation rec {
+  # Run `./bump-versions.sh` to check and bump `packages/sources.json`.
+  rstudio-posit = pkgs.stdenv.mkDerivation {
     pname = "rstudio-posit";
-    version = "2026.12.0-298";
+    inherit (source) version;
 
     src = pkgs.fetchurl {
-      url = "https://s3.amazonaws.com/rstudio-desktop/electron/jammy/amd64/rstudio-${version}-amd64.deb";
-      hash = "sha256-fbD7o2j1k1RQh6jzmEHlVbVWkJOc/0ZpgcnDohV1/3Y=";
+      inherit (source) url hash;
     };
 
     nativeBuildInputs = with pkgs; [ dpkg autoPatchelfHook makeWrapper ];
