@@ -4,39 +4,28 @@ This document explains how dbt is set up on this system.
 
 ## What's Installed
 
-dbt runs on the **dbt Fusion engine** (Rust CLI + LSP), not the older Python
-`dbt-core`. Since Fusion isn't in nixpkgs yet, it's packaged via a personal
-fork of [rfaulhaber/dbt-fusion-nix](https://github.com/0xr3x/dbt-fusion-nix),
-wired in as a flake input (`flake.nix`) and applied as an overlay so the
-unfree-licensed package picks up this system's existing `allowUnfree = true`:
-
-```nix
-# flake.nix
-dbt-fusion = {
-  url = "github:0xr3x/dbt-fusion-nix";
-  inputs.nixpkgs.follows = "nixpkgs";
-};
-# ...
-nixpkgs.overlays = [ dbt-fusion.overlays.default ];
-```
+dbt runs on the **dbt Fusion engine** (Rust CLI with built-in `dbt lsp`), not
+the older Python `dbt-core`. Since Fusion isn't in nixpkgs yet,
+`modules/home/dbt.nix` repackages the official upstream release tarball with
+its version, URL, and verified SRI SHA-256 hash pinned in
+`packages/sources.json`:
 
 ```nix
 # modules/home/dbt.nix
-dbt      # dbt Fusion CLI
-dbt-lsp  # dbt Fusion language server
+dbt      # dbt Fusion CLI (includes built-in `dbt lsp`)
 ```
 
-This keeps `dbt`/`dbt-lsp` fully Nix-managed — reproducible, and not a
-curl-installed binary shadowing itself on `$PATH`.
+This keeps `dbt` fully Nix-managed — reproducible, and not a curl-installed
+binary shadowing itself on `$PATH`.
 
-**Updating:** the fork's upstream (`rfaulhaber/dbt-fusion-nix`) runs a nightly
-GitHub Action that refreshes `static.json` with new release hashes. Run
-`nix flake update dbt-fusion && rebuild`
-to pick up a new version.
+**Updating:** run `./bump-versions.sh && rebuild`. The script checks
+`https://public.cdn.getdbt.com/fs/versions.json` (`.latest.tag`), verifies the
+downloaded tarball against dbt's `.sha256` sidecar, and updates
+`packages/sources.json`.
 
 ## Helper Commands
 
-Two scaffolding helpers live in `modules/home/dbt.nix` alongside `dbt` and `dbt-lsp`:
+Two scaffolding helpers live in `modules/home/dbt.nix` alongside `dbt`:
 
 ```bash
 dbt-new <project-name>   # scaffold a new project in ~/Documents/dbt/<name>

@@ -1,196 +1,309 @@
 #!/usr/bin/env bash
-# Bump the pinned version + hash of every package repackaged from a vendor download
-# (these aren't in nixpkgs, so `nix flake update` never touches them).
+# Check and bump the pinned versions + SRI SHA-256 hashes of all vendor-repackaged
+# binaries in packages/sources.json (these are not in nixpkgs, so `nix flake update`
+# never touches them), and check whether a newer nix-flatpak release is available.
 #
-#   ./bump-versions.sh                 bump packages, then sync the 0xr3x forks with their upstreams
-#   ./bump-versions.sh --check         only report what is outdated, change nothing
-#   ./bump-versions.sh --packages-only / --forks-only
-#   ./bump-versions.sh --yes           don't ask before syncing a fork (checks still run and can still abort)
+# Usage:
+#   ./bump-versions.sh                     update packages/sources.json in place
+#   ./bump-versions.sh --check             only report what is outdated, change nothing
+#   ./bump-versions.sh --non-interactive   non-interactive mode (no prompts; safe for CI)
 #
-# Forks: before a fork is merged with its upstream, the incoming diff is scanned for red flags (new hosts,
-# curl|sh, eval, weakened Electron settings, ...) and, where the fork pins binaries, the pinned hashes are
-# re-checked against what the vendor actually serves. You then confirm (or pass --yes). The scan is a heuristic
-# aid, not a substitute for reading the diff it prints. After syncing a fork, refresh flake.lock:
-#   nix flake update sidra dbt-fusion
-#
-# After a package bump: review `git diff`, then run `rebuild`.
-#
-# To register a new package, add a function that calls `bump` below. To register a fork, add it to `forks`.
+# After bumping: review `git diff packages/sources.json`, then run `rebuild`.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-check_only=false yes=false do_packages=true do_forks=true
-for a in "$@"; do
-  case $a in
+MANIFEST="packages/sources.json"
+FLAKE_NIX="flake.nix"
+
+check_only=false
+non_interactive=false
+for arg in "$@"; do
+  case "$arg" in
     --check) check_only=true ;;
-    --yes) yes=true ;;
-    --packages-only) do_forks=false ;;
-    --forks-only) do_packages=false ;;
-    *) echo "unknown option: $a" >&2; exit 2 ;;
+    --non-interactive) non_interactive=true ;;
+    -h|--help)
+      sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "unknown option: $arg" >&2
+      exit 2
+      ;;
   esac
 done
 
-# bump <name> <nix file> <new version> <url> [expected sha256 hex]
+# Always non-interactive (no /dev/tty prompts); keep flag explicit for CI callers.
+: "$non_interactive"
+
+for cmd in curl jq sha256sum base64 tar; do
+  command -v "$cmd" >/dev/null 2>&1 || {
+    echo "✗ required tool not found: $cmd" >&2
+    exit 1
+  }
+done
+
+[[ -f "$MANIFEST" ]] || {
+  echo "✗ manifest not found: $MANIFEST" >&2
+  exit 1
+}
+
+tmpfiles=()
+# shellcheck disable=SC2317,SC2329 # invoked via EXIT trap
+cleanup() {
+  if ((${#tmpfiles[@]} > 0)); then
+    rm -f -- "${tmpfiles[@]}"
+  fi
+}
+trap cleanup EXIT
+
+make_tmp() {
+  local f
+  f=$(mktemp "${1:-/tmp/bump-versions.XXXXXX}")
+  tmpfiles+=("$f")
+  printf '%s\n' "$f"
+}
+
+# Call GitHub REST API using GITHUB_TOKEN/GH_TOKEN if set, else authenticated `gh`, else unauthenticated curl.
+github_api() {
+  local endpoint=$1
+  local token=${GITHUB_TOKEN:-${GH_TOKEN:-}}
+  if [[ -n "$token" ]]; then
+    curl -fsS \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      -H "Authorization: Bearer $token" \
+      "https://api.github.com/$endpoint"
+  elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    gh api "$endpoint"
+  else
+    curl -fsS \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "https://api.github.com/$endpoint"
+  fi
+}
+
+# Convert a 64-character hex SHA-256 digest to a Nix SRI hash ("sha256-<base64>").
+hex_to_sri() {
+  local hex=${1,,} escaped="" i
+  [[ "$hex" =~ ^[0-9a-f]{64}$ ]] || return 1
+  for ((i = 0; i < 64; i += 2)); do
+    escaped+="\\x${hex:i:2}"
+  done
+  printf 'sha256-%s\n' "$(printf '%b' "$escaped" | base64 | tr -d '\n')"
+}
+
+# Atomically update a package entry in packages/sources.json via jq.
+write_manifest_entry() {
+  local name=$1 ver=$2 url=$3 sri=$4 extra_ff_ver=${5:-}
+  local tmp
+  tmp=$(make_tmp "$(dirname "$MANIFEST")/.sources.json.XXXXXX")
+  if [[ -n "$extra_ff_ver" ]]; then
+    jq --arg name "$name" \
+       --arg ver "$ver" \
+       --arg ff "$extra_ff_ver" \
+       --arg url "$url" \
+       --arg hash "$sri" \
+       '.[$name] = {version: $ver, firefoxVersion: $ff, url: $url, hash: $hash}' \
+       "$MANIFEST" >"$tmp"
+  else
+    jq --arg name "$name" \
+       --arg ver "$ver" \
+       --arg url "$url" \
+       --arg hash "$sri" \
+       '.[$name] = {version: $ver, url: $url, hash: $hash}' \
+       "$MANIFEST" >"$tmp"
+  fi
+  mv "$tmp" "$MANIFEST"
+}
+
+# Extract Gecko milestone (firefoxVersion) from a verified Zen Browser .tar.xz archive.
+extract_zen_firefox_version() {
+  local archive=$1 milestone=""
+  milestone=$(tar -xJf "$archive" --to-stdout zen/platform.ini 2>/dev/null \
+    | sed -n 's/^Milestone=//p' | head -1 | tr -d '[:space:]' || true)
+  if [[ -z "$milestone" ]]; then
+    milestone=$(tar -xJf "$archive" --to-stdout zen/application.ini 2>/dev/null \
+      | sed -n 's/^MaxVersion=//p' | head -1 | tr -d '[:space:]' || true)
+  fi
+  printf '%s\n' "$milestone"
+}
+
+# bump <name> <new version> <url> <expected 64-hex sha256 | UNVERIFIED>
 bump() {
-  local name=$1 file=$2 new=$3 url=$4 expect=${5:-}
+  local name=$1 new=$2 url=$3 expect=$4
   [[ "$new" =~ ^[0-9A-Za-z._+-]+$ ]] || {
     echo "✗ $name: refusing suspicious version string: $new" >&2
     return 1
   }
+  if [[ "$expect" != "UNVERIFIED" ]]; then
+    expect=${expect,,}
+    [[ "$expect" =~ ^[0-9a-f]{64}$ ]] || {
+      echo "✗ $name: invalid or missing vendor SHA-256 digest: $expect" >&2
+      return 1
+    }
+  fi
+
   local cur
-  cur=$(sed -nE 's/^ *version = "([^"]+)";.*/\1/p' "$file" | head -1)
+  cur=$(jq -er --arg name "$name" '.[$name].version' "$MANIFEST")
   if [[ "$cur" == "$new" ]]; then
-    echo "✓ $name $cur is up to date"
-    return
+    if [[ "$expect" == "UNVERIFIED" ]]; then
+      echo "✓ $name $cur is up to date (UNVERIFIED — vendor publishes no checksum)"
+    else
+      echo "✓ $name $cur is up to date"
+    fi
+    return 0
   fi
+
   if $check_only; then
-    echo "↑ $name $cur → $new available"
-    return
+    if [[ "$expect" == "UNVERIFIED" ]]; then
+      echo "↑ $name $cur → $new available (UNVERIFIED — vendor publishes no checksum)"
+    else
+      echo "↑ $name $cur → $new available"
+    fi
+    return 0
   fi
+
   echo "↑ $name $cur → $new"
-  local b32 hex sri
-  b32=$(nix-prefetch-url "$url" 2>/dev/null)
-  hex=$(nix hash convert --hash-algo sha256 --to base16 "$b32")
-  if [[ -n "$expect" && "$hex" != "$expect" ]]; then
-    echo "✗ $name: downloaded sha256 $hex does not match the vendor's published $expect — not updating" >&2
+  local tmpfile got_hex sri ff_ver=""
+  tmpfile=$(make_tmp)
+  curl -fsSL -o "$tmpfile" "$url"
+  got_hex=$(sha256sum "$tmpfile" | awk '{print $1}')
+  got_hex=${got_hex,,}
+
+  if [[ "$expect" == "UNVERIFIED" ]]; then
+    echo "  ⚠ $name: UNVERIFIED — vendor publishes no checksum; verify before rebuilding" >&2
+  elif [[ "$got_hex" != "$expect" ]]; then
+    echo "✗ $name: downloaded sha256 $got_hex does not match vendor's published $expect — aborting" >&2
     return 1
   fi
-  sri=$(nix hash convert --hash-algo sha256 --to sri "$b32")
-  sed -i -E "s|^( *version = )\"[^\"]+\";|\1\"$new\";|; s|^( *hash = )\"[^\"]+\";|\1\"$sri\";|" "$file"
-  echo "  $file: version=$new hash=$sri"
+
+  sri=$(hex_to_sri "$got_hex")
+
+  if [[ "$name" == "zen-browser" ]]; then
+    ff_ver=$(extract_zen_firefox_version "$tmpfile")
+    if [[ ! "$ff_ver" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+      ff_ver=$(jq -r '.["zen-browser"].firefoxVersion // ""' "$MANIFEST")
+      echo "  ⚠ zen-browser: could not parse firefoxVersion from archive; keeping ${ff_ver:-none}" >&2
+    fi
+  fi
+
+  write_manifest_entry "$name" "$new" "$url" "$sri" "$ff_ver"
+  echo "  $MANIFEST: $name version=$new hash=$sri${ff_ver:+ firefoxVersion=$ff_ver}"
 }
 
-# Claude Desktop: newest .deb in Anthropic's apt index; the index also publishes each package's SHA256.
+# ---- vendor package checks --------------------------------------------------
+
+# Claude Desktop: newest .deb in Anthropic's apt index (publishes SHA256).
 claude_desktop() {
-  local base=https://downloads.claude.ai/claude-desktop/apt/stable
+  local base="https://downloads.claude.ai/claude-desktop/apt/stable"
   local idx fn ver sum
   idx=$(curl -fsS "$base/dists/stable/main/binary-amd64/Packages")
-  fn=$(grep '^Filename:' <<<"$idx" | cut -d' ' -f2 | sort -V | tail -1)
-  ver=$(sed -E 's|.*_([^_]+)_amd64\.deb|\1|' <<<"$fn")
+  fn=$(grep '^Filename:' <<<"$idx" | awk '{print $2}' | sort -V | tail -1)
+  [[ "$fn" =~ ^pool/main/c/claude-desktop/claude-desktop_([0-9A-Za-z._+-]+)_amd64\.deb$ ]] || {
+    echo "✗ claude-desktop: unexpected apt Filename: $fn" >&2
+    return 1
+  }
+  ver=${BASH_REMATCH[1]}
   sum=$(awk -v f="$fn" '/^Filename:/{m=($2==f)} m&&/^SHA256:/{print $2; exit}' <<<"$idx")
-  bump claude-desktop modules/home/claude-desktop.nix "$ver" "$base/$fn" "$sum"
+  bump claude-desktop "$ver" "$base/$fn" "$sum"
 }
 
-# RStudio: Posit's "latest" URL redirects to the versioned .deb. Posit publishes no checksum for it.
+# RStudio: Posit's "latest" URL redirects to the versioned .deb (no published checksum).
 rstudio() {
   local loc ver
-  loc=$(curl -fsSI https://rstudio.org/download/latest/stable/desktop/jammy/rstudio-latest-amd64.deb \
-    | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')
-  ver=$(sed -E 's|.*/rstudio-(.+)-amd64\.deb|\1|' <<<"$loc")
-  [[ -n "$ver" && ( "$loc" == https://s3.amazonaws.com/rstudio-desktop/* || "$loc" == https://download1.rstudio.org/* ) ]] \
-    || { echo "✗ rstudio: unexpected redirect URL or version: $loc" >&2; return 1; }
-  bump rstudio modules/home/rstudio.nix "$ver" "$loc"
+  loc=$(curl -fsSI "https://rstudio.org/download/latest/stable/desktop/jammy/rstudio-latest-amd64.deb" \
+    | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}' | tail -1)
+  [[ "$loc" =~ ^https://(s3\.amazonaws\.com/rstudio-desktop|download1\.rstudio\.org)/.*/rstudio-([0-9A-Za-z._+-]+)-amd64\.deb$ ]] || {
+    echo "✗ rstudio: unexpected redirect URL: $loc" >&2
+    return 1
+  }
+  ver=${BASH_REMATCH[2]}
+  bump rstudio "$ver" "$loc" "UNVERIFIED"
 }
 
-# ---- forks -----------------------------------------------------------------------------------------------------
-
-# Forks referenced by this config. The upstream is looked up from GitHub (the fork's parent).
-forks=(0xr3x/zen-browser-flake 0xr3x/sidra 0xr3x/dbt-fusion-nix 0xr3x/devc)
-
-# Per-fork verifiers: re-check pinned binary hashes in the incoming tree against what the vendor serves.
-# Run inside the clone, which is checked out at the fork's HEAD with `upstream/<branch>` fetched. Return non-zero to abort.
-verify_dbt_fusion_nix() {
-  local ref=$1 sys=x86_64-unknown-linux-gnu comp url ver want got
-  for comp in dbt lsp; do
-    url=$(git show "$ref:static.json" | jq -r ".$comp.url")
-    ver=$(git show "$ref:static.json" | jq -r ".$comp.version")
-    want=$(git show "$ref:static.json" | jq -r ".$comp.hashes[\"$sys\"]")
-    [[ "$url" == https://public.cdn.getdbt.com/* ]] \
-      || { echo "  ✗ $comp now downloads from an unexpected host: $url"; return 1; }
-    got=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$url-v$ver-$sys.tar.gz" 2>/dev/null)")
-    [[ "$got" == "$want" ]] || { echo "  ✗ $comp $ver: pinned $want but CDN serves $got"; return 1; }
-    echo "  ✓ $comp $ver hash matches what the dbt CDN serves"
-  done
-}
-# zen-browser-flake: `packages.default` is the official-release `beta` variant (the `twilight` variant is re-hosted on the
-# flake author's own GitHub releases, which this config doesn't use). Linux tarballs are hashed unpacked.
-verify_zen_browser_flake() {
-  local ref=$1 url want got
-  url=$(git show "$ref:sources.json" | jq -r '.variants.beta["x86_64-linux"].url')
-  want=$(git show "$ref:sources.json" | jq -r '.variants.beta["x86_64-linux"].sha256')
-  [[ "$url" == https://github.com/zen-browser/desktop/releases/download/* ]] \
-    || { echo "  ✗ beta now downloads from an unexpected host: $url"; return 1; }
-  got=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url --unpack "$url" 2>/dev/null)")
-  [[ "$got" == "$want" ]] || { echo "  ✗ zen beta: pinned $want but the release serves $got"; return 1; }
-  echo "  ✓ zen beta hash matches the official release"
-}
-verify_sidra() {
-  local ref=$1 ver want got
-  ver=$(git show "$ref:package.json" | jq -r .version)
-  want=$(git show "$ref:nix/linux.nix" | grep -A1 "linux-amd64.deb" | sed -nE 's/.*hash = "([^"]+)".*/\1/p' | head -1)
-  got=$(nix hash convert --hash-algo sha256 --to sri \
-    "$(nix-prefetch-url "https://github.com/wimpysworld/sidra/releases/download/$ver/Sidra-$ver-linux-amd64.deb" 2>/dev/null)")
-  [[ "$got" == "$want" ]] || { echo "  ✗ sidra $ver: pinned $want but the release serves $got"; return 1; }
-  echo "  ✓ sidra $ver release .deb hash matches the pinned hash"
+# Zen Browser: official latest release on GitHub with native SHA-256 asset digest.
+zen_browser() {
+  local rel ver url digest
+  rel=$(github_api "repos/zen-browser/desktop/releases/latest")
+  ver=$(jq -er '.tag_name' <<<"$rel")
+  url=$(jq -er '.assets[] | select(.name == "zen.linux-x86_64.tar.xz") | .browser_download_url' <<<"$rel")
+  digest=$(jq -er '.assets[] | select(.name == "zen.linux-x86_64.tar.xz") | .digest // ""' <<<"$rel")
+  [[ "$url" == https://github.com/zen-browser/desktop/releases/download/* ]] || {
+    echo "✗ zen-browser: unexpected download URL: $url" >&2
+    return 1
+  }
+  [[ "$digest" == sha256:* ]] || {
+    echo "✗ zen-browser: missing sha256 digest on release asset" >&2
+    return 1
+  }
+  bump zen-browser "$ver" "$url" "${digest#sha256:}"
 }
 
-# scan_diff: heuristics over the lines the upstream added since the merge-base. Prints findings; returns 1 on hard fails.
-scan_diff() {
-  local excl=(':!*.md' ':!test' ':!tests' ':!docs' ':!wiki' ':!pages' ':!assets/*.png' ':!*.lock' ':!package-lock.json')
-  local added hosts_old hosts_new flags sens
-  added=$(git diff -U0 HEAD...upstream/"$1" -- . "${excl[@]}" | grep -E '^\+[^+]' || true)
-
-  sens=$(git diff --name-only HEAD...upstream/"$1" | grep -E '(^|/)(flake\.(nix|lock)|[^/]+\.nix|package\.json|Dockerfile|Makefile|docker-compose.*\.ya?ml|devcontainer\.json|install\.sh|.*\.sh|\.github/workflows/.*|static\.json|sources\.json)$' || true)
-  [[ -n "$sens" ]] && { echo "  sensitive files changed:"; printf '%s\n' "$sens" | sed 's/^/    /' | head -25; }
-
-  hosts_old=$(git grep -ohE 'https?://[A-Za-z0-9._-]+' HEAD 2>/dev/null | sort -u || true)
-  hosts_new=$(grep -oE 'https?://[A-Za-z0-9._-]+' <<<"$added" | sort -u || true)
-  hosts_new=$(comm -13 <(echo "$hosts_old") <(echo "$hosts_new") | grep -vE 'w3\.org|schema|example\.' || true)
-  [[ -n "$hosts_new" ]] && { echo "  NEW hosts in added code (check each is expected):"; printf '%s\n' "$hosts_new" | sed 's/^/    /' | head -25; }
-
-  flags=$(grep -iE 'curl[^|]*\|[^|]*(sh|bash)|wget[^|]*\|[^|]*(sh|bash)|base64 +(-d|--decode)|\beval\(|new Function\(|nodeIntegration: *true|contextIsolation: *false|webSecurity: *false|sandbox: *false|--no-sandbox|ignore-certificate|disable-web-security|child_process|pull_request_target|--privileged|SYS_ADMIN|chmod \+s|authorized_keys|\.ssh/|id_rsa' <<<"$added" | cut -c1-160 | head -20 || true)
-  [[ -n "$flags" ]] && { echo "  RED-FLAG patterns in added lines (review each):"; printf '%s\n' "$flags" | sed 's/^/    /'; }
-  [[ -z "$sens$hosts_new$flags" ]] && echo "  no heuristic findings"
-  return 0
+# Sidra: official latest release on GitHub with native SHA-256 asset digest.
+sidra() {
+  local rel ver asset_name url digest
+  rel=$(github_api "repos/wimpysworld/sidra/releases/latest")
+  ver=$(jq -er '.tag_name' <<<"$rel")
+  ver=${ver#v}
+  asset_name="Sidra-${ver}-linux-amd64.deb"
+  url=$(jq -er --arg n "$asset_name" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$rel")
+  digest=$(jq -er --arg n "$asset_name" '.assets[] | select(.name == $n) | .digest // ""' <<<"$rel")
+  [[ "$url" == https://github.com/wimpysworld/sidra/releases/download/* ]] || {
+    echo "✗ sidra: unexpected download URL: $url" >&2
+    return 1
+  }
+  [[ "$digest" == sha256:* ]] || {
+    echo "✗ sidra: missing sha256 digest on release asset" >&2
+    return 1
+  }
+  bump sidra "$ver" "$url" "${digest#sha256:}"
 }
 
-sync_fork() {
-  local fork=$1 info parent pbranch branch pstate cmp ahead behind tmp
-  info=$(gh api "repos/$fork" --jq '[.parent.full_name, .parent.default_branch, .default_branch] | @tsv')
-  IFS=$'\t' read -r parent pbranch branch <<<"$info"
-  [[ -n "$parent" ]] || { echo "✗ $fork has no upstream (not a fork)" >&2; return 1; }
-  cmp=$(gh api "repos/$fork/compare/$branch...${parent%%/*}:$pbranch" --jq '[.ahead_by, .behind_by] | @tsv')
-  IFS=$'\t' read -r ahead behind <<<"$cmp"
-  if [[ "$ahead" == 0 ]]; then
-    echo "✓ $fork is up to date with $parent"
-    return
+# dbt Fusion: official stable channel (`versions.json` `.latest.tag`) + `.sha256` sidecar.
+dbt_fusion() {
+  local tag ver url sum
+  tag=$(curl -fsS "https://public.cdn.getdbt.com/fs/versions.json" | jq -er '.latest.tag')
+  ver=${tag#v}
+  [[ "$ver" =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
+    echo "✗ dbt: refusing non-stable version tag: $tag" >&2
+    return 1
+  }
+  url="https://public.cdn.getdbt.com/fs/cli/fs-v${ver}-x86_64-unknown-linux-gnu.tar.gz"
+  sum=$(curl -fsS "${url}.sha256" | awk '{print $1}')
+  bump dbt "$ver" "$url" "$sum"
+}
+
+# ---- read-only flake pin check ----------------------------------------------
+
+# Compare the pinned nix-flatpak commit SHA in flake.nix against gmodena/nix-flatpak's
+# latest release tag (`refs/tags/<tag>`). Read-only: never auto-rewrites flake.nix.
+check_nix_flatpak() {
+  local pinned tag ref_json obj_type tag_sha
+  pinned=$(sed -nE 's|.*nix-flatpak\.url *= *"github:gmodena/nix-flatpak/([0-9a-f]{40})".*|\1|p' "$FLAKE_NIX" | head -1)
+  if [[ -z "$pinned" ]]; then
+    echo "⚠ nix-flatpak: could not find 40-char commit pin in $FLAKE_NIX" >&2
+    return 1
   fi
-  pstate=$(gh api "repos/$parent" --jq 'if .archived then "ARCHIVED upstream" else "" end')
-  echo "↑ $fork is $ahead commit(s) behind $parent${behind:+ ($behind fork-only)} ${pstate:+— $pstate}"
-  $check_only && return
-
-  tmp=$(mktemp -d)
-  # shellcheck disable=SC2064
-  trap "rm -rf '$tmp'" RETURN
-  # Untrusted code: never check out a working tree or build/run anything from it.
-  git clone -q --no-checkout --filter=blob:none "https://github.com/$fork.git" "$tmp/repo"
-  (
-    cd "$tmp/repo"
-    git remote add upstream "https://github.com/$parent.git"
-    git fetch -q upstream "$pbranch"
-    git log --format='    %h %an: %s' HEAD..upstream/"$pbranch" | head -12
-    echo "  $(git diff --shortstat HEAD...upstream/"$pbranch")"
-    scan_diff "$pbranch"
-    case ${fork#*/} in
-      dbt-fusion-nix) verify_dbt_fusion_nix "upstream/$pbranch" ;;
-      sidra) verify_sidra "upstream/$pbranch" ;;
-      zen-browser-flake) verify_zen_browser_flake "upstream/$pbranch" ;;
-    esac
-  ) || { echo "✗ $fork: verification failed — NOT syncing" >&2; return 1; }
-
-  if ! $yes; then
-    read -r -p "  Merge $parent into $fork ($branch)? [y/N] " ans </dev/tty
-    [[ "$ans" == [yY] ]] || { echo "  skipped $fork"; return; }
+  tag=$(github_api "repos/gmodena/nix-flatpak/releases/latest" | jq -er '.tag_name')
+  ref_json=$(github_api "repos/gmodena/nix-flatpak/git/ref/tags/$tag")
+  obj_type=$(jq -er '.object.type' <<<"$ref_json")
+  tag_sha=$(jq -er '.object.sha' <<<"$ref_json")
+  if [[ "$obj_type" == "tag" ]]; then
+    tag_sha=$(github_api "repos/gmodena/nix-flatpak/git/tags/$tag_sha" | jq -er '.object.sha')
   fi
-  gh api -X POST "repos/$fork/merge-upstream" -f branch="$branch" --jq '"  ✓ \(.message) (\(.merge_type))"'
+  if [[ "$pinned" == "$tag_sha" ]]; then
+    echo "✓ nix-flatpak pinned at ${pinned:0:12} (matches latest release $tag)"
+  else
+    echo "↑ nix-flatpak pinned at ${pinned:0:12}; latest release $tag is ${tag_sha:0:12} — review diff before updating $FLAKE_NIX"
+  fi
 }
 
 rc=0
-if $do_packages; then
-  claude_desktop || rc=1
-  rstudio || rc=1
-fi
-if $do_forks; then
-  for f in "${forks[@]}"; do sync_fork "$f" || rc=1; done
-fi
-exit $rc
+claude_desktop || rc=1
+rstudio || rc=1
+zen_browser || rc=1
+sidra || rc=1
+dbt_fusion || rc=1
+check_nix_flatpak || rc=1
+exit "$rc"

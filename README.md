@@ -23,7 +23,9 @@ configuration.nix           # Core NixOS settings
 home.nix                    # Home Manager packages and desktop entries
 hardware-configuration.nix  # Machine hardware config (tracked for flake eval)
 statix.toml                 # Statix linter configuration
-bump-versions.sh            # Update vendor .deb packages and audit personal flake forks
+bump-versions.sh            # Update vendor binaries in packages/sources.json and check nix-flatpak pin
+packages/
+└── sources.json            # Pinned versions, URLs, and SRI SHA-256 hashes for vendor binaries
 SECURITY.md                 # Threat model, controls, trade-offs, and verification guide
 AGENTS.md                   # Shared instructions for AI coding agents
 CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ notes)
@@ -49,16 +51,18 @@ modules/
 │   ├── security.nix        # Firewall, USBGuard, sudo-rs, 1Password, umask, kernel hardening, assertions
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
-    ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb
-    ├── dbt.nix             # dbt Fusion CLI/LSP and project scaffolding helpers
+    ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb (packages/sources.json)
+    ├── dbt.nix             # dbt Fusion CLI/LSP (packages/sources.json) and project scaffolding helpers
     ├── flatpak.nix         # All Flatpak apps, Brave flags, and sandbox overrides
     ├── git.nix             # Git settings, repo-scoped .githooks, and 1Password SSH signing
-    ├── rstudio.nix         # RStudio repackaged from Posit's .deb
+    ├── rstudio.nix         # RStudio repackaged from Posit's .deb (packages/sources.json)
     ├── sandbox.nix         # Bubblewrap agent-sandbox and claude-sandbox wrappers + socat
     ├── security.nix        # KDE Klipper clipboard hardening (no disk persistence)
     ├── shell.nix           # Bash, Starship, atuin, fzf, direnv, zoxide, DOCKER_HOST
+    ├── sidra.nix           # Sidra Apple Music client repackaged from upstream .deb (packages/sources.json)
     ├── terminal.nix        # Kitty configuration
-    └── theme.nix           # Declarative Dracula/Alucard day/night theming (KDE, Kitty, CLI, VS Code, Obsidian)
+    ├── theme.nix           # Declarative Dracula/Alucard day/night theming (KDE, Kitty, CLI, VS Code, Obsidian)
+    └── zen-browser.nix     # Zen Browser repackaged from upstream release tarball (packages/sources.json)
 
 WORKFLOWS.md                # NixOS-native development, sandboxing, and Podman workflows
 docs/
@@ -115,7 +119,7 @@ This system is maintained with AI coding agents (Claude Code, Antigravity, Copil
 
 - **Garbage collection**: Weekly automatic `programs.nh.clean` (`--keep-since 30d --keep 5`) + weekly `nix.optimise`.
 - **Updates**: Run `update` (`nh os switch --update`) manually or review the rolling weekly PR opened by [.github/workflows/weekly-update.yml](.github/workflows/weekly-update.yml) so `nvd` package diffs can be reviewed and `flake.lock` commits signed.
-- **Vendor `.deb` packages & forks**: `./bump-versions.sh` checks Anthropic/Posit releases and audits upstream diffs/hashes before merging forks.
+- **Vendor binaries**: `./bump-versions.sh` checks Anthropic, Posit, Zen Browser, Sidra, and dbt Fusion releases, verifies published SHA-256 digests, updates `packages/sources.json`, and checks the pinned `nix-flatpak` commit.
 
 ## License
 
