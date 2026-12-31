@@ -1,0 +1,28 @@
+{
+  "claude-desktop": {
+    "version": "20.12914.0",
+    "url": "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_20.12914.0_amd64.deb",
+    "hash": "sha256-66I/HywV6Ts1gVin9qdFB7hl93x6q91W2NeuyrAfBro="
+  },
+  "rstudio": {
+    "version": "2026.12.1-304",
+    "url": "https://s3.amazonaws.com/rstudio-desktop/electron/jammy/amd64/rstudio-2026.12.1-304-amd64.deb",
+    "hash": "sha256-J4fdKpSkOSuH9d4qKHE+GKi8RLLh/BZ/r7A4X4rHtBg="
+  },
+  "zen-browser": {
+    "version": "1.28b",
+    "firefoxVersion": "162.0.2",
+    "url": "https://github.com/zen-browser/desktop/releases/download/1.28b/zen.linux-x86_64.tar.xz",
+    "hash": "sha256-QMi/jKUCfew2/aqs9FW3c9GVdoXotcYg8vXD4VxZbaQ="
+  },
+  "sidra": {
+    "version": "1.3.5",
+    "url": "https://github.com/wimpysworld/sidra/releases/download/1.3.5/Sidra-1.3.5-linux-amd64.deb",
+    "hash": "sha256-IziE9W956rVwmXU73qECzgZH/pJyqT4XHEkKv3KBi+0="
+  },
+  "dbt": {
+    "version": "2.0.20",
+    "url": "https://public.cdn.getdbt.com/fs/cli/fs-v2.0.20-x86_64-unknown-linux-gnu.tar.gz",
+    "hash": "sha256-KJJDGxSfqM9SRNFLxNK8tCZS4PM1UaIsGtk3wL8FzKQ="
+  }
+}

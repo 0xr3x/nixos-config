@@ -30,7 +30,7 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 
 ## Architecture
 
-**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`) and personal audited flake forks (`zen-browser`, `sidra`, `dbt-fusion`).
+**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`) and `nix-flatpak` pinned to a reviewed upstream commit.
 
 **Two-layer module split**:
 - `modules/system/*.nix` — NixOS system-level config (imported by `configuration.nix`)
@@ -73,10 +73,8 @@ claude mcp add freecad -- freecad-mcp --transport stdio
 claude mcp remove freecad                            # when done
 ```
 
-## Vendor-Downloaded Packages & Forks
+## Vendor-Downloaded Packages
 
-Some apps aren't in `nixpkgs` and are repackaged from vendor `.deb` files with pinned version + hash: `modules/home/claude-desktop.nix` and `modules/home/rstudio.nix`. `nix flake update` does not touch these.
+Some apps aren't in `nixpkgs` and are repackaged directly from upstream vendor releases with pinned versions, URLs, and SRI SHA-256 hashes in `packages/sources.json`: `claude-desktop` (`modules/home/claude-desktop.nix`), `rstudio` (`modules/home/rstudio.nix`), `zen-browser` (`modules/home/zen-browser.nix`), `sidra` (`modules/home/sidra.nix`), and `dbt` (`modules/home/dbt.nix`). `nix flake update` does not touch these.
 
-Run `./bump-versions.sh --check` to see what is outdated, and `./bump-versions.sh` to update them in place (Claude Desktop's download is verified against the checksum in Anthropic's apt index). Then review `git diff` and hand `rebuild` back to the user. To add another such package, add a function to the script.
-
-`./bump-versions.sh` also syncs the `0xr3x/*` forks (`zen-browser-flake`, `sidra`, `dbt-fusion-nix`, `devc`) with their upstreams, but only after scanning the incoming diff and re-verifying pinned binary hashes. It pushes to GitHub, so run it with the user's go-ahead; syncing `sidra` needs `gh auth refresh -s workflow` (its upstream edits CI workflows).
+Run `./bump-versions.sh --check` to see what is outdated, and `./bump-versions.sh` to update `packages/sources.json` in place (Claude Desktop, Zen Browser, Sidra, and dbt Fusion downloads are verified against vendor-published SHA-256 digests; RStudio publishes no checksum and is flagged `UNVERIFIED`). The script also checks whether a newer `nix-flatpak` release exists (read-only; it never auto-rewrites `flake.nix`). Then review `git diff packages/sources.json` and hand `rebuild` back to the user. To add another such package, add an entry in `packages/sources.json` and a checker function in `bump-versions.sh`.

@@ -1,4 +1,4 @@
-{ pkgs, pkgs-stable, inputs, ... }:
+{ pkgs, pkgs-stable, ... }:
 
 {
   imports = [
@@ -12,6 +12,8 @@
     ./modules/home/flatpak.nix
     ./modules/home/claude-desktop.nix
     ./modules/home/rstudio.nix
+    ./modules/home/sidra.nix
+    ./modules/home/zen-browser.nix
   ];
 
   programs.home-manager.enable = true;
@@ -46,7 +48,7 @@
     categories = [ "System" "Monitor" ];
   };
 
-  home.packages = (with pkgs; [
+  home.packages = with pkgs; [
     # Communication
     telegram-desktop
     localsend
@@ -118,9 +120,5 @@
     httpie  # better curl for APIs
     nvd     # nix version diff
     ncdu    # Interactive disk usage
-
-    ]) ++ [
-        inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
-        inputs.sidra.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ];
+  ];
 }
