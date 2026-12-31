@@ -28,6 +28,7 @@ let
           [[ $# -eq 2 && -n "$iface" ]] || usage
           "${resolvectl}" dnsovertls "$iface" no
           "${resolvectl}" dnssec "$iface" no
+          "${resolvectl}" domain "$iface" "~."
           "${resolvectl}" flush-caches
           echo "Captive-portal mode ENABLED on $iface (plaintext DHCP DNS allowed)."
           echo "Run 'captive-portal-dns off $iface' as soon as portal sign-in completes."
@@ -36,6 +37,7 @@ let
           [[ $# -eq 2 && -n "$iface" ]] || usage
           "${resolvectl}" dnsovertls "$iface" ""
           "${resolvectl}" dnssec "$iface" ""
+          "${resolvectl}" domain "$iface" ""
           "${resolvectl}" reset-server-features
           "${resolvectl}" flush-caches
           echo "Captive-portal mode DISABLED on $iface (strict DoT/DNSSEC restored; cache flushed)."
@@ -118,11 +120,24 @@ in
         MulticastDNS = "false";
         DNS = [ "9.9.9.9#dns.quad9.net" "208.67.222.222#dns.opendns.com" "1.1.1.1#cloudflare-dns.com" ];
         FallbackDNS = [ "8.8.8.8#dns.google" ];
+        # Route all default DNS queries exclusively to the global DoT servers above
+        # rather than querying untrusted per-link DHCP resolvers in parallel.
+        Domains = [ "~." ];
       };
     };
   };
   networking.resolvconf.enable = false;
   networking.networkmanager.dns = "systemd-resolved";
+
+  # Bootstrap time over IP-based anycast NTP (Cloudflare + Google) without relying
+  # on DNS. Prevents a boot deadlock if the CMOS RTC resets while strict DoT + DNSSEC
+  # cannot validate certificates or RRSIGs until the clock is synced.
+  services.timesyncd.servers = [
+    "162.159.200.1"
+    "162.159.200.123"
+    "216.239.35.0"
+    "216.239.35.4"
+  ];
 
   environment.systemPackages = [ captivePortalDns ];
 

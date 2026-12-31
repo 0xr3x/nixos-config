@@ -81,6 +81,12 @@
   # CCID smart card interface for PIV / ykman
   services.pcscd.enable = true;
 
+  # Load rtc_cmos in stage 1 (initrd) so Linux's rtc_hctosys runs before stage-2
+  # systemd-timesyncd restores /var/lib/systemd/timesync/clock. Without this, a
+  # dead/reset CMOS battery causes late udev loading of rtc_cmos to overwrite the
+  # clock backwards to 2001-01-01, breaking TLS certificate validation for DoT.
+  boot.initrd.kernelModules = [ "rtc_cmos" ];
+
   # Firmware updates and NVMe health monitoring
   services.fwupd.enable = true;
   services.smartd = {
