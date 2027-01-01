@@ -101,6 +101,9 @@ in
   # Faster boot - don't wait for network
   systemd.services.NetworkManager-wait-online.enable = false;
 
+  # No cellular WWAN card on this ThinkPad; disable ModemManager to reduce daemon attack surface
+  networking.modemmanager.enable = false;
+
   # DNS settings for surfshark-vpn
   services.resolved = {
     enable = true;
