@@ -1,6 +1,6 @@
 # GitHub Copilot Code Review Instructions
 
-This is a **public** NixOS + Home Manager configuration repository for a hardened ThinkPad (`x86_64-linux`). Prioritize security, privacy, and leak prevention above style nits.
+This is a **public** NixOS + Home Manager configuration repository for a hardened workstation (`x86_64-linux`). Prioritize security, privacy, and leak prevention above style nits.
 
 ## 1. Privacy & Leak Prevention (Highest Priority)
 
