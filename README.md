@@ -1,10 +1,50 @@
 # NixOS Configuration
 
+[![Nix Flake Check](https://github.com/0xr3x/nixos-config/actions/workflows/check.yml/badge.svg)](https://github.com/0xr3x/nixos-config/actions/workflows/check.yml)
+[![NixOS](https://img.shields.io/badge/NixOS-unstable%20%2B%2026.11-5277C3?logo=nixos&logoColor=white)](https://nixos.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-linux`).
 
 ## Design Philosophy
 
 Built as a reproducible, security-first engineering workstation where every system layer—kernel hardening, firewalling, encrypted backups, desktop theming, and sandboxed dev tooling—is declared in version-controlled Nix modules. Day-to-day maintenance runs through a human-gated AI-assisted workflow with static CI checks, signed commits, leak-prevention hooks, and strict least-privilege boundaries. See [SECURITY.md](SECURITY.md) for the full threat model, deliberate trade-offs, and runtime verification checks.
+
+## Architecture & Trust Boundaries
+
+```mermaid
+flowchart TB
+  subgraph Gov["AI-Assisted Governance & Supply Chain"]
+    direction LR
+    Agent["AI Agents (AGENTS.md + 84 Claude deny rules)"] --> Hooks["Local .githooks (gitleaks)"]
+    Hooks --> CI["Signed PR + SHA-Pinned CI (check.yml / weekly-update.yml)"]
+    CI --> Human["Human Review + Interactive sudo-rs (nh os switch)"]
+  end
+
+  subgraph Iso["Workload Isolation"]
+    direction LR
+    Bwrap["Bubblewrap Agent Sandbox (ephemeral HOME, ro .git/hooks)"]
+    Flatpak["Hardened Flatpaks (writeMode=replace, WPS !network)"]
+    Podman["Rootless Podman (user socket, no docker group)"]
+  end
+
+  subgraph Host["Hardened NixOS Host"]
+    direction LR
+    Net["nftables Deny-by-Default + Strict DoT (~.) + IP-NTP"]
+    Sec["USBGuard + sudo-rs + Kernel Sysctls + 1Password CLI Off"]
+    Bak["Nightly Encrypted Restic (root-only repositoryFile)"]
+  end
+
+  subgraph Boot["Boot & Storage"]
+    direction LR
+    LUKS["LUKS2 Full-Disk Encryption + Encrypted 48 GiB Swap"]
+    UEFI["systemd-boot (editor=false) + VT-d IOMMU (strict)"]
+  end
+
+  Gov --> Host
+  Host --> Iso
+  Boot --> Host
+```
 
 ## System
 
@@ -12,7 +52,7 @@ Built as a reproducible, security-first engineering workstation where every syst
 - **Desktop**: KDE Plasma 6 (Wayland) + Kitty with declarative Dracula/Alucard automatic day/night theming (including Obsidian)
 - **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
 - **Power**: Intel `thermald`, TLP Alder Lake profile, `zramSwap`, and encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: `nftables` deny-by-default firewall (LocalSend port closed, Avahi disabled), USBGuard (local rules), `sudo-rs`, `systemd-boot.editor = false`, `allowed-users = ["@wheel"]`, strict `DNSOverTLS`, 1Password CLI (`op`) disabled, hardened Flatpaks (`writeMode = "replace"`, WPS `!network`, Zoom, Teams, Nuclear, Surfshark), Bubblewrap agent sandboxes (`agent-sandbox`/`claude-sandbox`), rootless Podman, 1Password SSH agent + signed commits, `gitleaks`/`.githooks` leak guards, `umask 077`, kernel/network hardening sysctls & NixOS security assertions, VT-d IOMMU, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
+- **Hardening**: `nftables` deny-by-default firewall (LocalSend port closed, Avahi disabled), USBGuard (local rules), `sudo-rs`, `systemd-boot.editor = false`, `allowed-users = ["@wheel"]`, strict `DNSOverTLS` (`Domains = ~.`) with IP-based NTP bootstrap, 1Password CLI (`op`) disabled, hardened Flatpaks (`writeMode = "replace"`, WPS `!network`, Zoom, Teams, Nuclear, Surfshark), Bubblewrap agent sandboxes (`agent-sandbox`/`claude-sandbox`), rootless Podman, 1Password SSH agent + signed commits, `gitleaks`/`.githooks` leak guards, `umask 077`, kernel/network hardening sysctls & NixOS security assertions, VT-d IOMMU, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
 - **Backups**: Nightly encrypted, deduplicated `restic` snapshots via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening
 
 ## Structure
