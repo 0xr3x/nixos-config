@@ -31,7 +31,7 @@ flowchart TB
   subgraph Host["Hardened NixOS Host"]
     direction LR
     Net["nftables Deny-by-Default + Strict DoT (~.) + IP-NTP"]
-    Sec["USBGuard + sudo-rs + Kernel Sysctls + 1Password CLI Off"]
+    Sec["USBGuard + sudo-rs + AppArmor + Kernel Sysctls + 1Password CLI Off"]
     Bak["Nightly Encrypted Restic (root-only repositoryFile)"]
   end
 
