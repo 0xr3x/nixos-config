@@ -4,7 +4,7 @@
 [![NixOS](https://img.shields.io/badge/NixOS-unstable%20%2B%2026.11-5277C3?logo=nixos&logoColor=white)](https://nixos.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-My flake-based NixOS and Home Manager configuration for an `x86_64-linux` workstation. Everything from kernel parameters and firewall rules to KDE Plasma theming, encrypted secrets, and sandboxed dev tooling lives in version-controlled Nix modules.
+Flake-based NixOS and Home Manager configuration for home workstation. Everything from kernel parameters and firewall rules to KDE Plasma theming, encrypted secrets, and sandboxed dev tooling lives in version-controlled Nix modules.
 
 For the threat model, trade-offs, and runtime verification commands, see [SECURITY.md](SECURITY.md). For day-to-day development and sandboxing, see [WORKFLOWS.md](WORKFLOWS.md).
 
@@ -22,20 +22,20 @@ flowchart TB
   subgraph Iso["Workload Isolation"]
     direction LR
     Bwrap["Bubblewrap Agent Sandbox (ephemeral HOME, ro .git/hooks)"]
-    Flatpak["Hardened Flatpaks (writeMode=replace, WPS !network)"]
+    Flatpak["Hardened Flatpaks (writeMode=replace)"]
     Podman["Rootless Podman (user socket, no docker group)"]
   end
 
   subgraph Host["Hardened NixOS Host"]
     direction LR
     Net["nftables Deny-by-Default + Strict DoT (~.) + IP-NTP"]
-    Sec["USBGuard + sudo-rs + AppArmor + agenix (PQ) + 1Password CLI Off"]
+    Sec["USBGuard + sudo-rs + AppArmor + agenix (PQ)"]
     Bak["Nightly Encrypted Restic (root-only repositoryFile)"]
   end
 
   subgraph Boot["Boot & Storage"]
     direction LR
-    LUKS["LUKS2 Full-Disk Encryption + Encrypted 48 GiB Swap"]
+    LUKS["LUKS2 Full-Disk Encryption + Encrypted Swap"]
     UEFI["systemd-boot (editor=false) + VT-d IOMMU (strict)"]
   end
 
@@ -114,7 +114,7 @@ docs/
 
 ## Adapting to Another Machine
 
-This repository targets my personal machine directly. Before applying it elsewhere, update the LUKS UUID (`configuration.nix` and `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and `agenix` public keys (`secrets/secrets.nix`). You also need to provision `/var/lib/agenix/host.key`, `/var/lib/secrets/restic-thinkpad-repo`, and `/var/lib/usbguard/rules.conf` locally.
+This repository targets my personal machine directly. Before applying it elsewhere, update the LUKS UUID (`configuration.nix` and `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and `agenix` public keys (`secrets/secrets.nix`). You also need to provision `/var/lib/agenix/host.key`, `/var/lib/secrets/restic-thinkpad-repo`, and `/var/lib/usbguard/rules.conf` locally, and adjust the swap size in `modules/system/power.nix`.
 
 ```bash
 git clone https://github.com/0xr3x/nixos-config.git ~/nixos-config
@@ -149,7 +149,7 @@ docker-compose up -d          # Start rootless Podman services for a project
 
 I maintain this repo with AI coding agents (Claude Code, Antigravity, Copilot) behind a strict privilege boundary.
 
-Agents read [AGENTS.md](AGENTS.md) (imported by [CLAUDE.md](CLAUDE.md) alongside [.claude/settings.json](.claude/settings.json) and [.claude/commands/rebuild.md](.claude/commands/rebuild.md)), edit Nix modules, and validate changes with `nix flake check --no-build`. They never get `sudo`. Every change goes through local [.githooks/pre-commit](.githooks/pre-commit) and [.githooks/pre-push](.githooks/pre-push) scans, a 1Password-signed commit, a pull request checked by [.github/workflows/check.yml](.github/workflows/check.yml) (`statix`, `deadnix`, `shellcheck`, `zizmor`, `gitleaks`), and an interactive `nh os switch` on the host.
+Agents read [AGENTS.md](AGENTS.md), edit Nix modules, and validate changes with `nix flake check --no-build`. Every change goes through local [.githooks/pre-commit](.githooks/pre-commit) and [.githooks/pre-push](.githooks/pre-push) scans, a human-signed commit, a pull request checked by [.github/workflows/check.yml](.github/workflows/check.yml) (`statix`, `deadnix`, `shellcheck`, `zizmor`, `gitleaks`), and an interactive `nh os switch` on the host.
 
 ## Maintenance
 
