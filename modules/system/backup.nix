@@ -1,8 +1,9 @@
-{ ... }:
+{ config, ... }:
 
 let
-  # Root-only files provisioned manually on the host (chmod 0600, owned by root:root),
-  # kept out of this public repo and the world-readable /nix/store.
+  # Root-only secret paths kept out of this public repo and the world-readable /nix/store:
+  # - resticPasswordFile is decrypted at boot into /run/agenix by agenix (modules/system/secrets.nix).
+  # - resticRepoFile is provisioned locally on the host (chmod 0600, owned by root:root) until migrated to agenix.
   #
   # Why no LAN SMB mount here:
   # - Hardcoding an RFC1918 NAS IP exposes internal LAN topology in git and /nix/store.
@@ -15,7 +16,7 @@ let
   #   sftp:backup@nas.tailnet.ts.net:/backups/thinkpad-restic   (with pinned SSH host key in /root/.ssh/known_hosts)
   #   rest:https://backup-user:token@nas.wg.internal:8000/thinkpad   (rest-server --append-only over WireGuard/Tailscale)
   resticRepoFile = "/var/lib/secrets/restic-thinkpad-repo";
-  resticPasswordFile = "/var/lib/secrets/restic-thinkpad-password";
+  resticPasswordFile = config.age.secrets.restic-password.path;
 in
 {
   # Nightly encrypted, deduplicated backup of the home folder. Runs as root, so it can also read
