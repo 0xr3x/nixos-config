@@ -4,7 +4,7 @@ Guidance for AI coding agents (Antigravity, GitHub Copilot, Claude Code, Codex, 
 
 ## What This Is
 
-Personal NixOS configuration for a ThinkPad (`x86_64-linux`). Flake-based with Home Manager, hardened defaults, and a sandboxed NixOS-native development workflow.
+Personal NixOS configuration for an `x86_64-linux` workstation. Flake-based with Home Manager, hardened defaults, and a sandboxed NixOS-native development workflow.
 
 ## Key Commands
 
@@ -12,6 +12,7 @@ Personal NixOS configuration for a ThinkPad (`x86_64-linux`). Flake-based with H
 # Validate flake evaluation without switching
 nix flake check --no-build
 nix eval .#nixosConfigurations.thinkpad.config.system.build.toplevel.drvPath
+nix develop      # Local lint/audit shell (statix, deadnix, shellcheck, gitleaks, zizmor, age, nixfmt)
 
 # Build and apply (requires interactive sudo — always hand back to the user)
 rebuild          # nh os switch
@@ -22,7 +23,7 @@ cleanup          # nh clean all --keep 5
 nix flake lock && rebuild
 ```
 
-Validation runs automatically in CI (`.github/workflows/check.yml`: `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `gitleaks`) and at `nixos-rebuild switch` time. Local commits and pushes in `~/nixos-config` also run `.githooks/pre-commit` and `.githooks/pre-push` (via `.gitleaks.toml`) to block leaked credentials, IPs, MACs, and personal emails before they ever reach GitHub — never pass `--no-verify` to bypass them. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix` files with `git add` before evaluating or rebuilding.
+Validation runs automatically in CI (`.github/workflows/check.yml`: `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `zizmor`, `gitleaks`) and at `nixos-rebuild switch` time. Local commits and pushes in `~/nixos-config` also run `.githooks/pre-commit` and `.githooks/pre-push` (via `.gitleaks.toml`) to block leaked credentials, IPs, MACs, and personal emails before they ever reach GitHub — never pass `--no-verify` to bypass them. Note that Nix flakes only see git-tracked files, so stage any newly created `.nix`, `.age`, or `.json` files with `git add` before evaluating or rebuilding.
 
 `origin/main` is protected by a GitHub ruleset: all changes must go through a feature branch and pull request with signed commits and a passing `check` CI run (no direct pushes to `main`).
 
@@ -30,7 +31,7 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 
 ## Architecture
 
-**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`) and `nix-flatpak` pinned to a reviewed upstream commit.
+**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`), `nix-flatpak` pinned to a reviewed upstream commit, and `agenix` (`ryantm/agenix`) for declarative encrypted secrets.
 
 **Two-layer module split**:
 - `modules/system/*.nix` — NixOS system-level config (imported by `configuration.nix`)
@@ -43,10 +44,10 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 - Hardened Flatpak sandboxes (`nix-flatpak` pinned to reviewed upstream `main` with `writeMode = "replace"`, `pruneUnmanagedOverrides = true`, `uninstallUnused = true`): WPS Office with `!network` and restricted filesystem overrides, plus tightened filesystem sandboxes for Zoom, Teams (`teams_for_linux`), Nuclear, and Surfshark (`modules/home/flatpak.nix`)
 - Rootless Podman (`docker`-compat, `systemd.user.sockets.podman`, no rootful `podman`/`docker` group, `DOCKER_HOST` in `shell.nix`) (`virtualisation.nix`)
 - 1Password SSH agent (no raw SSH keys on disk), commit signing via `op-ssh-sign` (`git.nix`), and 1Password CLI disabled (`programs._1password.enable = false` in `security.nix`); `.claude/settings.json` enforces a narrowed read-only allowlist and 30 sensitive paths denied across `Read`, `Grep`, and `Glob`
-- Post-quantum hybrid `age` (`ML-KEM-768 + X25519`) declarative secrets via `agenix` (`modules/system/secrets.nix`, `secrets/secrets.nix`) decrypted at boot into `/run/agenix`, enabling `users.mutableUsers = false`
-- Repo-scoped `.githooks/pre-commit` & `.githooks/pre-push` and CI `gitleaks` scanning (`.gitleaks.toml`) block leaked secrets, IPs, MACs, and personal emails; CI linters/scanners are pinned via `--inputs-from .`
-- `security.sudo-rs` (`execWheelOnly`, `wheelNeedsPassword`), `boot.loader.systemd-boot.editor = false`, locked root password, strict `umask 077`, kernel/network hardening sysctls & module blacklists, VT-d IOMMU, and NixOS security `assertions` (`security.nix`, `configuration.nix`)
-- Strict `DNSOverTLS = "yes"`, opt-in `captive-portal-dns` helper, dynamic hotspot `ip_forward`, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`)
+- Post-quantum hybrid `age` (`ML-KEM-768 + X25519`) declarative secrets via `agenix` (`modules/system/secrets.nix`, `secrets/secrets.nix`) decrypted at boot into `/run/agenix` using `/var/lib/agenix/host.key`, enabling `users.mutableUsers = false`. `.githooks/pre-commit` only permits `secrets/*.age` files starting with `age-encryption.org/v1`; never ask for or handle plaintext secrets or private age keys — hand local encryption commands to the user
+- Repo-scoped `.githooks/pre-commit` & `.githooks/pre-push` and CI `gitleaks` + `zizmor` scanning (`.gitleaks.toml`, `.github/workflows/check.yml`) block leaked secrets, IPs, MACs, personal emails, and workflow supply-chain issues; CI linters/scanners are pinned via `--inputs-from .`
+- `security.sudo-rs` (`execWheelOnly`, `wheelNeedsPassword`), `security.apparmor.enable = true` (`killUnconfinedConfinables = false`), declarative `systemd` sandboxing (`usbguard-dbus`, `smartd`, `usbmuxd`, `cups`, `restic`), unused `ModemManager` disabled, `boot.loader.systemd-boot.editor = false`, hardened `/boot` (`noexec,nosuid,nodev`) & `/tmp` (`nosuid,nodev`), locked root password, strict `umask 077`, `FAIL_DELAY = 4`, kernel/network hardening sysctls & module blacklists, VT-d IOMMU, and NixOS security `assertions` (`security.nix`, `configuration.nix`, `networking.nix`)
+- Strict `DNSOverTLS = "yes"` with `Domains = [ "~." ]`, opt-in `captive-portal-dns` helper, dynamic hotspot `ip_forward`, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`), plus IP-based anycast NTP (`services.timesyncd.servers`) and stage-1 `rtc_cmos` initrd loading (`hardware.nix`) — do not remove the NTP IPs or `rtc_cmos` initrd module, as they prevent a boot-time NTP/DoT/DNSSEC deadlock when the CMOS RTC resets
 - `nix.settings.trusted-users = [ "root" ]` and `nix.settings.allowed-users = [ "@wheel" ]` (`configuration.nix`)
 - Nightly encrypted `restic` backups via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening (`backup.nix`)
 
@@ -58,6 +59,7 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 ## Conventions
 
 - Commit messages use conventional format: `feat:`, `fix:`, `security:`, `refactor:`, `power:`, `chore:`, `docs:`
+- Do not add `Co-authored-by:` AI agent trailers to commits
 - `hardware-configuration.nix` is tracked in git so the flake evaluates directly from `~/nixos-config`
 - Shell aliases redefine common tools: `ls`→`eza`, `cat`→`bat`, `grep`→`rg`, `find`→`fd`, `cd`→`z` (zoxide)
 - The flake hostname is `thinkpad`; the system user is `rex`
