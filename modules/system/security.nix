@@ -163,6 +163,83 @@
     value = "0";
   }];
 
+  # Declarative systemd sandboxing for high-exposure background daemons
+  # (audited via `systemd-analyze security`)
+  systemd.services = {
+    usbguard-dbus.serviceConfig = {
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      PrivateNetwork = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      ProtectKernelLogs = true;
+      NoNewPrivileges = true;
+      LockPersonality = true;
+      RestrictSUIDSGID = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      MemoryDenyWriteExecute = true;
+      RestrictAddressFamilies = [ "AF_UNIX" ];
+      CapabilityBoundingSet = "";
+      SystemCallArchitectures = "native";
+    };
+
+    smartd.serviceConfig = {
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateNetwork = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      ProtectKernelLogs = true;
+      NoNewPrivileges = true;
+      LockPersonality = true;
+      RestrictSUIDSGID = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      MemoryDenyWriteExecute = true;
+      RestrictAddressFamilies = [ "AF_UNIX" ];
+      SystemCallArchitectures = "native";
+    };
+
+    # Keep ProtectKernelTunables off because ExecStartPre runs `udevadm trigger`
+    # (writes /sys/.../uevent), and keep /var/lib/lockdown writable for iPhone pairing.
+    usbmuxd.serviceConfig = {
+      ProtectSystem = "full";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateNetwork = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      ProtectKernelLogs = true;
+      NoNewPrivileges = true;
+      LockPersonality = true;
+      RestrictSUIDSGID = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      MemoryDenyWriteExecute = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_NETLINK" ];
+      SystemCallArchitectures = "native";
+    };
+
+    cups.serviceConfig = {
+      ProtectHome = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      ProtectKernelLogs = true;
+      LockPersonality = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      MemoryDenyWriteExecute = true;
+      SystemCallArchitectures = "native";
+    };
+  };
+
   # NixOS security invariants — fail evaluation/build if critical guardrails ever regress
   assertions = [
     {
