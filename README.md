@@ -78,7 +78,7 @@ CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ note
 ├── copilot-instructions.md # Code review rules prioritizing leaks and hardening regressions
 ├── dependabot.yml          # Weekly GitHub Actions dependency updates
 └── workflows/
-    ├── check.yml           # CI running `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `gitleaks`
+    ├── check.yml           # CI running `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `zizmor`, `gitleaks`
     └── weekly-update.yml   # Weekly rolling flake & vendor package update PR workflow
 
 modules/
@@ -152,7 +152,7 @@ docker-compose up -d  # Start rootless Podman backing services for a project
 This system is maintained with AI coding agents (Claude Code, Antigravity, Copilot) using a human-gated declarative loop:
 
 - **Shared agent instructions**: [AGENTS.md](AGENTS.md) is discovered automatically by Antigravity, GitHub Copilot, and other `AGENTS.md`-compatible tools; [CLAUDE.md](CLAUDE.md) imports it via `@AGENTS.md` alongside [.claude/settings.json](.claude/settings.json) (read-only command allowlist + credential path denies) and [.claude/commands/rebuild.md](.claude/commands/rebuild.md).
-- **Safe validation & leak guards before touching the OS**: Agents edit `.nix` modules and verify evaluation with `nix flake check --no-build`. Local commits and pushes run [.githooks/pre-commit](.githooks/pre-commit) and [.githooks/pre-push](.githooks/pre-push) (via [.gitleaks.toml](.gitleaks.toml)), and CI enforces `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, and `gitleaks` in [.github/workflows/check.yml](.github/workflows/check.yml).
+- **Safe validation & leak guards before touching the OS**: Agents edit `.nix` modules and verify evaluation with `nix flake check --no-build`. Local commits and pushes run [.githooks/pre-commit](.githooks/pre-commit) and [.githooks/pre-push](.githooks/pre-push) (via [.gitleaks.toml](.gitleaks.toml)), and CI enforces `nix flake check --no-build`, `statix`, `deadnix`, `shellcheck`, `zizmor`, and `gitleaks` in [.github/workflows/check.yml](.github/workflows/check.yml).
 - **Human privilege boundary**: Agents never get `sudo`—every change goes through `git diff` review, 1Password-signed commits, and interactive fingerprint/password authentication for `nh os switch`, with atomic NixOS bootloader generations as rollback.
 
 ## Maintenance
