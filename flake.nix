@@ -43,7 +43,7 @@
       ];
     };
 
-    nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
       specialArgs = { inherit inputs pkgs-stable; };
 
       modules = [

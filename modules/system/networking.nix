@@ -89,7 +89,7 @@ let
   '';
 in
 {
-  networking.hostName = "thinkpad";
+  networking.hostName = "workstation";
 
   # Enable networking
   networking.networkmanager.enable = true;
@@ -101,7 +101,7 @@ in
   # Faster boot - don't wait for network
   systemd.services.NetworkManager-wait-online.enable = false;
 
-  # No cellular WWAN card on this ThinkPad; disable ModemManager to reduce daemon attack surface
+  # No cellular WWAN card on this workstation; disable ModemManager to reduce daemon attack surface
   networking.modemmanager.enable = false;
 
   # DNS settings for surfshark-vpn

@@ -13,15 +13,15 @@ let
   #   delete or encrypt backups (ransomware blast radius).
   #
   # Instead, restic connects directly as root to a target stored in resticRepoFile, e.g.:
-  #   sftp:backup@nas.tailnet.ts.net:/backups/thinkpad-restic   (with pinned SSH host key in /root/.ssh/known_hosts)
-  #   rest:https://backup-user:token@nas.wg.internal:8000/thinkpad   (rest-server --append-only over WireGuard/Tailscale)
-  resticRepoFile = "/var/lib/secrets/restic-thinkpad-repo";
+  #   sftp:backup@nas.tailnet.ts.net:/backups/workstation-restic   (with pinned SSH host key in /root/.ssh/known_hosts)
+  #   rest:https://backup-user:token@nas.wg.internal:8000/workstation   (rest-server --append-only over WireGuard/Tailscale)
+  resticRepoFile = "/var/lib/secrets/restic-workstation-repo";
   resticPasswordFile = config.age.secrets.restic-password.path;
 in
 {
   # Nightly encrypted, deduplicated backup of the home folder. Runs as root, so it can also read
-  # files owned by container UIDs. Use the `restic-thinkpad` wrapper to list snapshots and restore.
-  services.restic.backups.thinkpad = {
+  # files owned by container UIDs. Use the `restic-workstation` wrapper to list snapshots and restore.
+  services.restic.backups.workstation = {
     paths = [ "/home/rex" ];
     repositoryFile = resticRepoFile;
     passwordFile = resticPasswordFile;
@@ -58,7 +58,7 @@ in
 
   # Stay cleanly inert until both root-only secret files are provisioned on the host,
   # and restrict service privileges/resources beyond the default restic unit.
-  systemd.services.restic-backups-thinkpad = {
+  systemd.services.restic-backups-workstation = {
     unitConfig.ConditionPathExists = [
       resticRepoFile
       resticPasswordFile
