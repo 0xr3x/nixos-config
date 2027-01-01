@@ -63,8 +63,22 @@
     mode = "0644";
   };
 
-  # Stricter default umask: PAM level + shell fallback for non-PAM shells (e.g. curl|bash)
-  security.loginDefs.settings.UMASK = "077";
+  # AppArmor Mandatory Access Control (activates apparmor LSM alongside landlock/yama/bpf
+  # for nixpkgs daemons that ship profiles; keep killUnconfinedConfinables = false so
+  # unconfined desktop apps continue to run normally).
+  security.apparmor = {
+    enable = true;
+    killUnconfinedConfinables = false;
+  };
+
+  # Harden /boot (EFI System Partition) mount flags alongside hardware-configuration.nix's fmask/dmask=0077
+  fileSystems."/boot".options = [ "noexec" "nosuid" "nodev" ];
+
+  # Stricter default umask + login brute-force delay (scoped to login; avoids adding latency to sudo fprintd)
+  security.loginDefs.settings = {
+    UMASK = "077";
+    FAIL_DELAY = "4";
+  };
   environment.shellInit = "umask 077";
 
   # Blacklist unused legacy network protocols, obsolete filesystems, and DMA-capable FireWire buses
@@ -124,6 +138,7 @@
   boot.kernel.sysctl."vm.unprivileged_userfaultfd" = 0;
   boot.kernel.sysctl."kernel.io_uring_disabled" = 1;
   boot.kernel.sysctl."vm.memfd_noexec" = 1;
+  boot.kernel.sysctl."vm.mmap_min_addr" = 65536;
   boot.kernel.sysctl."dev.tty.ldisc_autoload" = 0;
   boot.kernel.sysctl."dev.tty.legacy_tiocsti" = 0;
   boot.kernel.sysctl."fs.suid_dumpable" = 0;

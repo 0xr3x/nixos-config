@@ -124,6 +124,7 @@
     "slab_nomerge"              # Prevent slab cache merging (mitigates cross-cache heap exploits)
     "init_on_alloc=1"           # Zero newly allocated slab/page memory (mitigates UAF/info leaks)
     "page_alloc.shuffle=1"      # Randomize page allocator freelists
+    "randomize_kstack_offset=on" # Randomize kernel stack offset on every syscall
     "vsyscall=none"             # Disable legacy fixed-address vsyscall page (ROP target)
     "systemd.ssh_auto=no"       # Disable systemd's automatic SSH-over-AF_VSOCK/socket generator
     "i915.enable_guc=3"         # GuC/HuC firmware (PSR2 and FBC are auto-enabled by default on Gen 12+)
