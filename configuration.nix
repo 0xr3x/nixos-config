@@ -11,6 +11,7 @@
       ./modules/system/desktop.nix
       ./modules/system/hardware.nix
       ./modules/system/security.nix
+      ./modules/system/secrets.nix
       ./modules/system/networking.nix
       ./modules/system/virtualisation.nix
       ./modules/system/power.nix

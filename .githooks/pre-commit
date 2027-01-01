@@ -5,9 +5,16 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 # 1. Block accidentally staging common secret/key/local-only files.
+#    Allow age-encrypted agenix ciphertexts strictly under secrets/*.age,
+#    verifying each carries the age v1 ciphertext header.
 blocked_files=""
 while IFS= read -r file; do
   case "$file" in
+    secrets/*.age)
+      if [[ "$(git show ":$file" | head -n 1)" != "age-encryption.org/v1" ]]; then
+        blocked_files="${blocked_files}  - ${file} (missing age-encryption.org/v1 header)"$'\n'
+      fi
+      ;;
     .env|.env.*|*/.env|*/.env.*|\
     *.key|*.pem|*.p12|*.pfx|*.jks|*.kdbx|*.age|\
     *.secret|*.secrets|*.credentials|*.token|\

@@ -16,7 +16,7 @@ Built as a reproducible, security-first engineering workstation where every syst
 flowchart TB
   subgraph Gov["AI-Assisted Governance & Supply Chain"]
     direction LR
-    Agent["AI Agents (AGENTS.md + 84 Claude deny rules)"] --> Hooks["Local .githooks (gitleaks)"]
+    Agent["AI Agents (AGENTS.md + 90 Claude deny rules)"] --> Hooks["Local .githooks (gitleaks)"]
     Hooks --> CI["Signed PR + SHA-Pinned CI (check.yml / weekly-update.yml)"]
     CI --> Human["Human Review + Interactive sudo-rs (nh os switch)"]
   end
@@ -31,7 +31,7 @@ flowchart TB
   subgraph Host["Hardened NixOS Host"]
     direction LR
     Net["nftables Deny-by-Default + Strict DoT (~.) + IP-NTP"]
-    Sec["USBGuard + sudo-rs + AppArmor + Kernel Sysctls + 1Password CLI Off"]
+    Sec["USBGuard + sudo-rs + AppArmor + agenix (PQ) + 1Password CLI Off"]
     Bak["Nightly Encrypted Restic (root-only repositoryFile)"]
   end
 
@@ -66,6 +66,9 @@ statix.toml                 # Statix linter configuration
 bump-versions.sh            # Update vendor binaries in packages/sources.json and check nix-flatpak pin
 packages/
 └── sources.json            # Pinned versions, URLs, and SRI SHA-256 hashes for vendor binaries
+secrets/
+├── secrets.nix             # Post-quantum age public-key recipient manifest (agenix)
+└── *.age                   # Encrypted secrets decrypted at boot into root-only /run/agenix
 SECURITY.md                 # Threat model, controls, trade-offs, and verification guide
 AGENTS.md                   # Shared instructions for AI coding agents
 CLAUDE.md                   # Claude Code entrypoint (@AGENTS.md + .claude/ notes)
@@ -88,7 +91,8 @@ modules/
 │   ├── hardware.nix        # PipeWire, Bluetooth, fingerprint, GPU, udev
 │   ├── networking.nix      # NetworkManager, systemd-resolved (strict DoT), MAC randomization
 │   ├── power.nix           # TLP, thermald, zramSwap, hibernation swap file
-│   ├── security.nix        # Firewall, USBGuard, sudo-rs, 1Password, umask, kernel hardening, assertions
+│   ├── secrets.nix         # Post-quantum agenix secrets + users.mutableUsers = false
+│   ├── security.nix        # Firewall, USBGuard, sudo-rs, AppArmor, daemon sandboxing, kernel hardening, assertions
 │   └── virtualisation.nix  # Rootless Podman (docker-compat), nix-ld
 └── home/
     ├── claude-desktop.nix  # Claude Desktop repackaged from Anthropic's .deb (packages/sources.json)
