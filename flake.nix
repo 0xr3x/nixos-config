@@ -17,12 +17,25 @@
   outputs = { nixpkgs, nixpkgs-stable, home-manager, ... }@inputs:
   let
     system = "x86_64-linux";
+    pkgs = nixpkgs.legacyPackages.${system};
     pkgs-stable = import nixpkgs-stable {
       inherit system;
       config.allowUnfree = true;
     };
   in {
-    formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
+    formatter.${system} = pkgs.nixfmt;
+
+    devShells.${system}.default = pkgs.mkShell {
+      packages = with pkgs; [
+        statix
+        deadnix
+        shellcheck
+        gitleaks
+        zizmor
+        age
+        nixfmt
+      ];
+    };
 
     nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
       specialArgs = { inherit inputs pkgs-stable; };
