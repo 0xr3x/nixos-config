@@ -4,7 +4,7 @@
 [![NixOS](https://img.shields.io/badge/NixOS-unstable%20%2B%2026.11-5277C3?logo=nixos&logoColor=white)](https://nixos.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Personal flake-based NixOS + Home Manager configuration for a ThinkPad (`x86_64-linux`).
+Personal flake-based NixOS + Home Manager configuration for an `x86_64-linux` workstation.
 
 ## Design Philosophy
 
@@ -50,9 +50,9 @@ flowchart TB
 
 - **OS**: NixOS (`nixos-unstable` + `nixos-26.11` fallback) with Flakes and Home Manager
 - **Desktop**: KDE Plasma 6 (Wayland) + Kitty with declarative Dracula/Alucard automatic day/night theming (including Obsidian)
-- **Hardware**: Intel ThinkPad, NVMe, LUKS full-disk encryption
+- **Hardware**: Intel Alder Lake laptop, NVMe, LUKS2 full-disk encryption
 - **Power**: Intel `thermald`, TLP Alder Lake profile, `zramSwap`, and encrypted swap-file `suspend-then-hibernate`
-- **Hardening**: `nftables` deny-by-default firewall (LocalSend port closed, Avahi disabled), USBGuard (local rules), `sudo-rs`, `systemd-boot.editor = false`, `allowed-users = ["@wheel"]`, strict `DNSOverTLS` (`Domains = ~.`) with IP-based NTP bootstrap, 1Password CLI (`op`) disabled, hardened Flatpaks (`writeMode = "replace"`, WPS `!network`, Zoom, Teams, Nuclear, Surfshark), Bubblewrap agent sandboxes (`agent-sandbox`/`claude-sandbox`), rootless Podman, 1Password SSH agent + signed commits, `gitleaks`/`.githooks` leak guards, `umask 077`, kernel/network hardening sysctls & NixOS security assertions, VT-d IOMMU, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
+- **Hardening**: `nftables` deny-by-default firewall (LocalSend port closed, Avahi disabled), USBGuard (local rules), `sudo-rs`, AppArmor MAC, post-quantum hybrid `agenix` secrets (`ML-KEM-768 + X25519`) + `users.mutableUsers = false`, `systemd-boot.editor = false`, hardened `/boot` (`noexec,nosuid,nodev`) & `/tmp` (`nosuid,nodev`), `allowed-users = ["@wheel"]`, strict `DNSOverTLS` (`Domains = ~.`) with IP-based NTP bootstrap, 1Password CLI (`op`) disabled, declarative `systemd` daemon sandboxing (`usbguard-dbus`, `smartd`, `usbmuxd`, `cups`, `restic`), hardened Flatpaks (`writeMode = "replace"`, WPS `!network`, Zoom, Teams, Nuclear, Surfshark), Bubblewrap agent sandboxes (`agent-sandbox`/`claude-sandbox`), rootless Podman, 1Password SSH agent + signed commits, `gitleaks`/`.githooks` + `zizmor` CI audit, `umask 077`, `FAIL_DELAY = 4`, kernel/network hardening sysctls & NixOS security assertions, VT-d IOMMU, LLMNR disabled, MAC randomization, hardened KDE clipboard ([SECURITY.md](SECURITY.md))
 - **Backups**: Nightly encrypted, deduplicated `restic` snapshots via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening
 
 ## Structure
@@ -116,7 +116,7 @@ docs/
 ## Quick Start
 
 > [!NOTE]
-> This is a **personal reference configuration**, not a drop-in template. Before applying it to another machine, update machine- and identity-specific settings—including the LUKS device UUID (`configuration.nix` / `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and provision out-of-repo files locally (`/var/lib/secrets/restic-thinkpad-repo`, `/var/lib/secrets/restic-thinkpad-password`, and `/var/lib/usbguard/rules.conf`).
+> This is a **personal reference configuration**, not a drop-in template. Before applying it to another machine, update machine- and identity-specific settings—including the LUKS device UUID (`configuration.nix` / `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), `agenix` recipient public keys (`secrets/secrets.nix`), and provision out-of-repo files locally (`/var/lib/agenix/host.key`, `/var/lib/secrets/restic-thinkpad-repo`, and `/var/lib/usbguard/rules.conf`).
 
 ```bash
 # Clone
@@ -139,6 +139,7 @@ cleanup               # nh clean all --keep 5
 
 # Flake & vendor package updates
 nix flake check --no-build
+nix develop           # Enter local lint/audit shell (statix, deadnix, shellcheck, gitleaks, zizmor, age)
 ./bump-versions.sh --check
 
 # Power
