@@ -11,7 +11,7 @@ Personal NixOS configuration for an `x86_64-linux` workstation. Flake-based with
 ```bash
 # Validate flake evaluation without switching
 nix flake check --no-build
-nix eval .#nixosConfigurations.thinkpad.config.system.build.toplevel.drvPath
+nix eval .#nixosConfigurations.workstation.config.system.build.toplevel.drvPath
 nix develop      # Local lint/audit shell (statix, deadnix, shellcheck, gitleaks, zizmor, age, nixfmt)
 
 # Build and apply (requires interactive sudo — always hand back to the user)
@@ -31,7 +31,7 @@ Note that `sudo` on this machine requires a fingerprint or password at an intera
 
 ## Architecture
 
-**Flake entry point**: `flake.nix` defines a single NixOS configuration (`thinkpad`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`), `nix-flatpak` pinned to a reviewed upstream commit, and `agenix` (`ryantm/agenix`) for declarative encrypted secrets.
+**Flake entry point**: `flake.nix` defines a single NixOS configuration (`workstation`) using `nixpkgs-unstable` + `home-manager`. Inputs include a `nixpkgs-stable` pin (for packages needing stable builds like `freecad`, `foundry`, or `openshot-qt`), `nix-flatpak` pinned to a reviewed upstream commit, and `agenix` (`ryantm/agenix`) for declarative encrypted secrets.
 
 **Two-layer module split**:
 - `modules/system/*.nix` — NixOS system-level config (imported by `configuration.nix`)
@@ -49,7 +49,7 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 - `security.sudo-rs` (`execWheelOnly`, `wheelNeedsPassword`), `security.apparmor.enable = true` (`killUnconfinedConfinables = false`), declarative `systemd` sandboxing (`usbguard-dbus`, `smartd`, `usbmuxd`, `cups`, `restic`), unused `ModemManager` disabled, `boot.loader.systemd-boot.editor = false`, hardened `/boot` (`noexec,nosuid,nodev`) & `/tmp` (`nosuid,nodev`), locked root password, strict `umask 077`, `FAIL_DELAY = 4`, kernel/network hardening sysctls & module blacklists, VT-d IOMMU, and NixOS security `assertions` (`security.nix`, `configuration.nix`, `networking.nix`)
 - Strict `DNSOverTLS = "yes"` with `Domains = [ "~." ]`, opt-in `captive-portal-dns` helper, dynamic hotspot `ip_forward`, LLMNR disabled, WiFi MAC randomization, IPv6 privacy extensions (`networking.nix`), plus IP-based anycast NTP (`services.timesyncd.servers`) and stage-1 `rtc_cmos` initrd loading (`hardware.nix`) — do not remove the NTP IPs or `rtc_cmos` initrd module, as they prevent a boot-time NTP/DoT/DNSSEC deadlock when the CMOS RTC resets
 - `nix.settings.trusted-users = [ "root" ]` and `nix.settings.allowed-users = [ "@wheel" ]` (`configuration.nix`)
-- Nightly encrypted `restic` backups via root-only `repositoryFile` (`/var/lib/secrets/restic-thinkpad-repo`) with systemd service hardening (`backup.nix`)
+- Nightly encrypted `restic` backups via root-only `repositoryFile` (`/var/lib/secrets/restic-workstation-repo`) with systemd service hardening (`backup.nix`)
 
 **Development environments** (see `WORKFLOWS.md`):
 - Per-project toolchains via `flake.nix` + `nix-direnv` (`modules/home/shell.nix`).
@@ -62,7 +62,7 @@ This separation matters: system modules use `{ config, pkgs, ... }` and configur
 - Do not add `Co-authored-by:` AI agent trailers to commits
 - `hardware-configuration.nix` is tracked in git so the flake evaluates directly from `~/nixos-config`
 - Shell aliases redefine common tools: `ls`→`eza`, `cat`→`bat`, `grep`→`rg`, `find`→`fd`, `cd`→`z` (zoxide)
-- The flake hostname is `thinkpad`; the system user is `rex`
+- The flake hostname is `workstation`; the system user is `rex`
 
 ## AI Tooling & MCP
 

@@ -114,12 +114,12 @@ docs/
 
 ## Adapting to Another Machine
 
-This repository targets my personal machine directly. Before applying it elsewhere, update the LUKS UUID (`configuration.nix` and `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and `agenix` public keys (`secrets/secrets.nix`). You also need to provision `/var/lib/agenix/host.key`, `/var/lib/secrets/restic-thinkpad-repo`, and `/var/lib/usbguard/rules.conf` locally, and adjust the swap size in `modules/system/power.nix`.
+This repository targets my personal machine directly. Before applying it elsewhere, update the LUKS UUID (`configuration.nix` and `hardware-configuration.nix`), username (`rex`), Git signing key and email (`modules/home/git.nix`), and `agenix` public keys (`secrets/secrets.nix`). You also need to provision `/var/lib/agenix/host.key`, `/var/lib/secrets/restic-workstation-repo`, and `/var/lib/usbguard/rules.conf` locally, and adjust the swap size in `modules/system/power.nix`.
 
 ```bash
 git clone https://github.com/0xr3x/nixos-config.git ~/nixos-config
 nixos-generate-config --show-hardware-config > ~/nixos-config/hardware-configuration.nix
-sudo nixos-rebuild switch --flake ~/nixos-config#thinkpad
+sudo nixos-rebuild switch --flake ~/nixos-config#workstation
 ```
 
 ## Common Commands
