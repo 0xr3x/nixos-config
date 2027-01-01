@@ -54,6 +54,14 @@ flowchart TB
 | Security | `nftables`, USBGuard, `sudo-rs`, AppArmor, post-quantum `agenix` (`ML-KEM-768 + X25519`), `users.mutableUsers = false`, strict DoT (`Domains = ~.`) with IP-NTP bootstrap, hardened Flatpaks, Bubblewrap agent sandboxes, and rootless Podman |
 | Backups | Nightly encrypted `restic` snapshots via a root-only `repositoryFile` and `agenix`-managed password |
 
+## Desktop
+
+KDE Plasma 6 on Wayland with declarative Dracula theming (automatically switching to Alucard in daylight) across Plasma, Kitty, `btop`, VS Code, and Obsidian ([modules/home/theme.nix](modules/home/theme.nix)).
+
+| Desktop & Launcher | Terminal (`kitty` + `btop`) |
+| :---: | :---: |
+| ![KDE Plasma 6 Dracula desktop](docs/assets/desktop-dracula.jpg) | ![Kitty and btop with Dracula theme](docs/assets/desktop-btop.jpg) |
+
 ## Layout
 
 ```text
@@ -109,6 +117,7 @@ modules/
 
 WORKFLOWS.md                # NixOS-native development, sandboxing, and Podman workflows
 docs/
+├── assets/                 # Desktop screenshots
 └── dbt-setup.md            # dbt Fusion CLI/LSP setup
 ```
 

@@ -33,3 +33,6 @@ id_ecdsa*
 
 # Claude Code: shared project config is committed, personal overrides are not
 .claude/settings.local.json
+
+# Obsidian workspace state (if repo is opened as a vault)
+.obsidian/
